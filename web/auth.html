@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Auth</title>
+</head>
+<body>
+<script>
+    window.onload = function () {
+      if (window.opener) {
+        window.opener.postMessage(window.location.href, '*');
+        window.close();
+      }
+    };
+</script>
+</body>
+</html>
