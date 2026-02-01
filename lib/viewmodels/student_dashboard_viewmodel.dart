@@ -7,7 +7,10 @@ class StudentDashboardViewModel extends ChangeNotifier {
   List<ExamModel> get exams => _exams;
 
   void loadDummyExams() {
-    _exams = [ExamModel.fromMap(examDummy)];
+    _exams = [
+      ExamModel.fromMap(mathExamDummy),
+      ExamModel.fromMap(physicsExamDummy),
+    ];
     notifyListeners();
   }
 }

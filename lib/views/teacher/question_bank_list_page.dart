@@ -37,6 +37,53 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     setState(() => _isLoading = false);
   }
 
+  // Handle Program Selection
+  void _onProgramChanged(String? val) async {
+    if (val == null) return;
+    setState(() {
+      selectedProgramId = val;
+      selectedClassId = null; // Reset child
+      selectedSubjectId = null; // Reset grandchild
+      _classes = [];
+      _subjects = [];
+      _banks = [];
+    });
+    
+    final allClasses = await _adminService.getClasses();
+    if (mounted) {
+      setState(() {
+        _classes = allClasses.where((c) => c.programTypeId == val).toList();
+      });
+    }
+  }
+
+  // Handle Class Selection
+  void _onClassChanged(String? val) async {
+    if (val == null) return;
+    setState(() {
+      selectedClassId = val;
+      selectedSubjectId = null; // Reset child
+      _subjects = [];
+      _banks = [];
+    });
+
+    final allSubjects = await _adminService.getSubjects();
+    if (mounted) {
+      setState(() {
+        _subjects = allSubjects.where((s) => s.classId == val).toList();
+      });
+    }
+  }
+
+  // Handle Subject Selection
+  void _onSubjectChanged(String? val) {
+    if (val == null) return;
+    setState(() {
+      selectedSubjectId = val;
+    });
+    _loadBanks();
+  }
+
   Future<void> _loadBanks() async {
     if (selectedSubjectId == null) return;
     setState(() => _isLoading = true);
@@ -141,22 +188,26 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                _buildDropdown("Program", _programs.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), selectedProgramId, (val) async {
-                  setState(() { selectedProgramId = val; selectedClassId = null; selectedSubjectId = null; _banks = []; });
-                  final classes = await _adminService.getClasses();
-                  setState(() => _classes = classes.where((c) => c.programTypeId == val).toList());
-                }),
+                _buildDropdown(
+                  "Program", 
+                  _programs.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), 
+                  selectedProgramId, 
+                  _onProgramChanged
+                ),
                 const SizedBox(height: 8),
-                _buildDropdown("Class", _classes.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), selectedClassId, (val) async {
-                  setState(() { selectedClassId = val; selectedSubjectId = null; _banks = []; });
-                  final subjects = await _adminService.getSubjects();
-                  setState(() => _subjects = subjects.where((s) => s.classId == val).toList());
-                }),
+                _buildDropdown(
+                  "Class", 
+                  _classes.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), 
+                  selectedClassId, 
+                  selectedProgramId == null ? null : _onClassChanged
+                ),
                 const SizedBox(height: 8),
-                _buildDropdown("Subject", _subjects.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), selectedSubjectId, (val) {
-                  setState(() => selectedSubjectId = val);
-                  _loadBanks();
-                }),
+                _buildDropdown(
+                  "Subject", 
+                  _subjects.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), 
+                  selectedSubjectId, 
+                  selectedClassId == null ? null : _onSubjectChanged
+                ),
               ],
             ),
           ),
@@ -223,11 +274,12 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     );
   }
 
-  Widget _buildDropdown(String hint, List<DropdownMenuItem<String>> items, String? val, Function(String?) onChange) {
+  Widget _buildDropdown(String hint, List<DropdownMenuItem<String>> items, String? val, void Function(String?)? onChange) {
     return DropdownButtonFormField<String>(
       value: val,
       hint: Text(hint),
-      items: items,
+      disabledHint: Text(hint, style: const TextStyle(color: Colors.grey)),
+      items: items.isEmpty ? null : items,
       onChanged: onChange,
       decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12), border: OutlineInputBorder()),
     );

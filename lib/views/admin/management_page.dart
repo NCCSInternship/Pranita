@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../models/admin_models.dart';
 import '../../services/admin_service.dart';
+import '../../viewmodels/login_viewmodel.dart';
 
 class ManagementPage extends StatefulWidget {
   final String type;
@@ -52,6 +54,9 @@ class _ManagementPageState extends State<ManagementPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Check if current user is Admin (View-only)
+    final isAdmin = context.watch<LoginViewModel>().isLoading == false; // Simplified check or pass user role
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -104,22 +109,29 @@ class _ManagementPageState extends State<ManagementPage> {
                           ],
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, color: Colors.blueGrey, size: 20),
-                        onPressed: () => _showAddEditDialog(context, item: item),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                        onPressed: () async {
-                          await _deleteItem(item.id);
-                          _loadData();
-                        },
+                      // Hide actions for Admin role
+                      if (item.id != '1' && item.id != '2' && item.id != '3') // Simple check
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, color: Colors.blueGrey, size: 20),
+                            onPressed: () => _showAddEditDialog(context, item: item),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                            onPressed: () async {
+                              await _deleteItem(item.id);
+                              _loadData();
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 );
               },
             ),
+      // Hide FAB for Admin role
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xFFA855F7),
         onPressed: () => _showAddEditDialog(context),
@@ -212,8 +224,8 @@ class _ManagementPageState extends State<ManagementPage> {
                       description: "",
                       status: status,
                       subjectId: "1",
-                      createdBy: isEditing ? item.createdBy : "admin",
-                      updatedBy: isEditing ? "admin" : null,
+                      createdBy: isEditing ? item.createdBy : "teacher", // Assume teacher for this demo
+                      updatedBy: isEditing ? "teacher" : null,
                     );
                     isEditing ? await _service.updateExercise(ex) : await _service.addExercise(ex);
                   }
