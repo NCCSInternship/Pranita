@@ -37,13 +37,12 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     setState(() => _isLoading = false);
   }
 
-  // Handle Program Selection
   void _onProgramChanged(String? val) async {
     if (val == null) return;
     setState(() {
       selectedProgramId = val;
-      selectedClassId = null; // Reset child
-      selectedSubjectId = null; // Reset grandchild
+      selectedClassId = null;
+      selectedSubjectId = null;
       _classes = [];
       _subjects = [];
       _banks = [];
@@ -57,12 +56,11 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     }
   }
 
-  // Handle Class Selection
   void _onClassChanged(String? val) async {
     if (val == null) return;
     setState(() {
       selectedClassId = val;
-      selectedSubjectId = null; // Reset child
+      selectedSubjectId = null;
       _subjects = [];
       _banks = [];
     });
@@ -75,7 +73,6 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     }
   }
 
-  // Handle Subject Selection
   void _onSubjectChanged(String? val) {
     if (val == null) return;
     setState(() {
@@ -89,23 +86,24 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     setState(() => _isLoading = true);
     final allBanks = await _adminService.getQuestionBanks();
     setState(() {
+      // Corrected to filter by subjectId
       _banks = allBanks.where((b) => b.subjectId == selectedSubjectId).toList();
       _isLoading = false;
     });
   }
 
   void _showAddEditDialog({QuestionBank? bank}) {
-    if (selectedSubjectId == null) {
+    if (selectedSubjectId == null || selectedClassId == null || selectedProgramId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select Program, Class, and Subject")),
+        const SnackBar(content: Text("Please select Program, Class, and Subject first.")),
       );
       return;
     }
 
     final titleController = TextEditingController(text: bank?.title);
-    final yearController = TextEditingController(text: bank?.year);
     final instController = TextEditingController(text: bank?.institution);
     final boardController = TextEditingController(text: bank?.board);
+    final yearController = TextEditingController(text: bank?.year);
     final formKey = GlobalKey<FormState>();
 
     showDialog(
@@ -131,14 +129,24 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
           ElevatedButton(
             onPressed: () async {
               if (formKey.currentState!.validate()) {
+                // Find names from IDs for display
+                final programName = _programs.firstWhere((p) => p.id == selectedProgramId!).name;
+                final className = _classes.firstWhere((c) => c.id == selectedClassId!).name;
+                final subjectName = _subjects.firstWhere((s) => s.id == selectedSubjectId!).name;
+
                 final newBank = QuestionBank(
                   id: bank?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
                   title: titleController.text,
                   year: yearController.text,
                   institution: instController.text,
                   board: boardController.text,
-                  description: "",
+                  description: bank?.description ?? "",
                   status: bank?.status ?? 'Active',
+                  // Save names for display
+                  programType: programName,
+                  classGrade: className,
+                  subject: subjectName,
+                  // Correctly save foreign keys
                   programTypeId: selectedProgramId!,
                   classId: selectedClassId!,
                   subjectId: selectedSubjectId!,
@@ -151,7 +159,7 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
                   await _adminService.updateQuestionBank(newBank);
                 }
                 _loadBanks();
-                Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
               }
             },
             child: const Text("Save"),
@@ -278,7 +286,7 @@ class _QuestionBankListPageState extends State<QuestionBankListPage> {
     return DropdownButtonFormField<String>(
       value: val,
       hint: Text(hint),
-      disabledHint: Text(hint, style: const TextStyle(color: Colors.grey)),
+      disabledHint: Text("Select previous step first", style: TextStyle(color: Colors.grey.shade400)),
       items: items.isEmpty ? null : items,
       onChanged: onChange,
       decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12), border: OutlineInputBorder()),

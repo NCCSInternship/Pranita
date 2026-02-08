@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
-import '../login_page.dart';
 import 'available_exams_page.dart';
 import 'my_results_page.dart';
 import 'profile_page.dart';
+import 'shared_question_bank_page.dart';
+import '../login_page.dart';
 
 class StudentDashboard extends StatelessWidget {
   final UserModel user;
@@ -15,126 +16,115 @@ class StudentDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          "Student Portal",
-          style: TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.bold),
-        ),
+        title: const Text("Student Portal"),
         actions: [
-          TextButton.icon(
+          IconButton(
+            icon: Icon(Icons.layers_outlined, color: colorScheme.primary),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => ProfilePage(user: user)),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
             onPressed: () {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (context) => const LoginPage()),
               );
             },
-            icon: const Icon(Icons.logout, size: 18, color: Colors.blueGrey),
-            label: const Text(
-              "Logout",
-              style: TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.w600),
-            ),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
         child: Column(
           children: [
-            // Student Details Section
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.grey.shade100),
-              ),
-              child: Row(
+            const SizedBox(height: 40),
+            // Greeting Section
+            Center(
+              child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: const Color(0xFFF3E8FF),
-                    child: Text(
-                      user.name[0].toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFA855F7),
-                      ),
+                  Text(
+                    "Hello, ${user.name}! 👋",
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onBackground,
                     ),
                   ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Hello, ${user.name}!",
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        Text(
-                          user.email,
-                          style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
-                        ),
-                      ],
+                  const SizedBox(height: 8),
+                  Text(
+                    "Ready to learn something new today?",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: colorScheme.onBackground.withOpacity(0.7),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
-                    onPressed: () {
+                ],
+              ),
+            ),
+            const SizedBox(height: 40),
+            // Menu Cards
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                children: [
+                  _buildDashboardCard(
+                    context,
+                    title: "Available Exams",
+                    subtitle: "Check upcoming tests and start your assessment.",
+                    icon: Icons.description_outlined,
+                    iconColor: colorScheme.primary,
+                    onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => ProfilePage(user: user)),
+                        MaterialPageRoute(builder: (_) => AvailableExamsPage(user: user)),
                       );
                     },
                   ),
+                  const SizedBox(height: 20),
+                  _buildDashboardCard(
+                    context,
+                    title: "Question Bank",
+                    subtitle: "Practice with curated questions and study materials.",
+                    icon: Icons.auto_stories_outlined,
+                    iconColor: const Color(0xFF9C27B0), // Muted Purple
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => SharedQuestionBankPage(user: user)),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  _buildDashboardCard(
+                    context,
+                    title: "My Results",
+                    subtitle: "View your performance history and progress reports.",
+                    icon: Icons.emoji_events_outlined,
+                    iconColor: const Color(0xFF7B1FA2), // Darker Purple
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => MyResultsPage()),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 40),
                 ],
               ),
-            ),
-            
-            const SizedBox(height: 32),
-            
-            // Sections
-            _buildSectionTitle("Exams"),
-            _buildMenuCard(
-              context,
-              icon: Icons.assignment_outlined,
-              iconBg: const Color(0xFFF3E8FF),
-              iconColor: const Color(0xFFA855F7),
-              title: "Available Exams",
-              subtitle: "Check upcoming tests and start assessment.",
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => AvailableExamsPage(user: user)),
-                );
-              },
-            ),
-            
-            const SizedBox(height: 24),
-            
-            _buildSectionTitle("Results"),
-            _buildMenuCard(
-              context,
-              icon: Icons.workspace_premium_outlined,
-              iconBg: const Color(0xFFDCFCE7),
-              iconColor: const Color(0xFF166534),
-              title: "My Results",
-              subtitle: "View your performance and reports.",
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MyResultsPage()),
-                );
-              },
             ),
           ],
         ),
@@ -142,83 +132,68 @@ class StudentDashboard extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16, left: 4),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuCard(
+  Widget _buildDashboardCard(
     BuildContext context, {
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
     required String title,
     required String subtitle,
+    required IconData icon,
+    required Color iconColor,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade100),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.02),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(12),
+    final theme = Theme.of(context);
+    
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 28),
               ),
-              child: Icon(icon, color: iconColor, size: 24),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF64748B),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 20),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.bottomRight,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.primary,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

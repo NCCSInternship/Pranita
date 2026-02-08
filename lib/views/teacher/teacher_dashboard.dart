@@ -10,45 +10,42 @@ class TeacherDashboard extends StatelessWidget {
   const TeacherDashboard({
     super.key,
     required this.user,
-    // Note: removed exams list as we'll fetch from service
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFA855F7),
+                color: colorScheme.primary,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.menu_book, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 12),
-            const Text(
-              "ExamPortal",
-              style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 18),
-            ),
+            const Text("Teacher Portal"),
           ],
         ),
         actions: [
           Row(
             children: [
-              const Icon(Icons.person_outline, color: Colors.grey, size: 20),
-              const SizedBox(width: 4),
               Text(
-                user.name.toLowerCase(),
-                style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w500),
+                user.name,
+                style: TextStyle(
+                  color: colorScheme.onSurface.withOpacity(0.8),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.logout, color: Colors.grey, size: 20),
+                icon: const Icon(Icons.logout),
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
@@ -62,50 +59,47 @@ class TeacherDashboard extends StatelessWidget {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(32.0),
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               "Welcome Back,",
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: TextStyle(
+                fontSize: 16,
+                color: colorScheme.onSurface.withOpacity(0.6),
+              ),
             ),
             Text(
               user.name,
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
             
-            Row(
-              children: [
-                Expanded(
-                  child: _buildDashboardCard(
-                    context,
-                    title: "Question Banks",
-                    subtitle: "Manage titles, years & institutions",
-                    icon: Icons.storage_rounded,
-                    color: const Color(0xFFA855F7),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => QuestionBankListPage(user: user)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 24),
-                Expanded(
-                  child: _buildDashboardCard(
-                    context,
-                    title: "Manage Exams",
-                    subtitle: "Create and publish examinations",
-                    icon: Icons.assignment_rounded,
-                    color: Colors.blueAccent,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => ExamManagementPage(user: user)),
-                    ),
-                  ),
-                ),
-              ],
+            // Action Cards stacked vertically for better mobile support
+            _buildActionCard(
+              context,
+              title: "Question Banks",
+              description: "Build and organize your repository of questions to be reused across multiple exams.",
+              buttonText: "Manage Questions",
+              icon: Icons.storage_rounded,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => QuestionBankListPage(user: user)),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _buildActionCard(
+              context,
+              title: "Exams",
+              description: "Create, schedule, and publish exams for students.",
+              buttonText: "Create Exam",
+              icon: Icons.assignment_rounded,
+              showArrow: true,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => ExamManagementPage(user: user)),
+              ),
             ),
             
             const SizedBox(height: 40),
@@ -113,59 +107,104 @@ class TeacherDashboard extends StatelessWidget {
               "Recent Activity",
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 20),
-            _buildRecentActivityItem("Created 'Mathematics Final' Exam", "2 hours ago"),
-            _buildRecentActivityItem("Added 15 questions to 'Science Bank'", "Yesterday"),
+            const SizedBox(height: 16),
+            _buildRecentActivityItem(context, "Created 'Mathematics Final' Exam", "2 hours ago"),
+            _buildRecentActivityItem(context, "Added 15 questions to 'Science Bank'", "Yesterday"),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildDashboardCard(
+  Widget _buildActionCard(
     BuildContext context, {
     required String title,
-    required String subtitle,
+    required String description,
+    required String buttonText,
     required IconData icon,
-    required Color color,
     required VoidCallback onTap,
+    bool showArrow = false,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colorScheme.outlineVariant.withOpacity(0.5)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 28),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: colorScheme.primary, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colorScheme.onSurface.withOpacity(0.6),
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 13, color: Colors.grey),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: onTap,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      buttonText,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    if (showArrow) ...[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_right, size: 18),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -173,22 +212,40 @@ class TeacherDashboard extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentActivityItem(String title, String time) {
+  Widget _buildRecentActivityItem(BuildContext context, String title, String time) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colorScheme.outlineVariant.withOpacity(0.3)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.circle, size: 8, color: Color(0xFFA855F7)),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: colorScheme.primary.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.history, size: 16, color: colorScheme.primary),
+          ),
           const SizedBox(width: 16),
           Expanded(
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+            child: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
           ),
-          Text(time, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          Text(
+            time,
+            style: TextStyle(
+              color: colorScheme.onSurface.withOpacity(0.5),
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );

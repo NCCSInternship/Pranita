@@ -1,5 +1,6 @@
+// lib/viewmodels/student_dashboard_viewmodel.dart
 import 'package:flutter/material.dart';
-import '../models/exam_model.dart';
+import 'exam_model.dart';
 import '../dummyjson/exam_dummy.dart';
 
 class StudentDashboardViewModel extends ChangeNotifier {
@@ -8,8 +9,8 @@ class StudentDashboardViewModel extends ChangeNotifier {
 
   void loadDummyExams() {
     _exams = [
-      ExamModel.fromMap(mathExamDummy),
-      ExamModel.fromMap(physicsExamDummy),
+      ExamModel.fromJson(mathExamDummy),
+      ExamModel.fromJson(physicsExamDummy),
     ];
     notifyListeners();
   }

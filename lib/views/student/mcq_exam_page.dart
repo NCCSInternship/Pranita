@@ -1,166 +1,225 @@
 import 'package:flutter/material.dart';
-import '../../models/admin_models.dart';
+import '../../models/question_model.dart';
 import '../../models/user_model.dart';
-import '../../services/admin_service.dart';
 import 'exam_completed_page.dart';
 
 class MCQExamPage extends StatefulWidget {
-  final Exam exam;
-  final List<Question> questions;
+  final List<QuestionModel> questions;
   final UserModel user;
+  final String examTitle;
 
-  const MCQExamPage({super.key, required this.exam, required this.questions, required this.user});
+  const MCQExamPage({
+    super.key,
+    required this.questions,
+    required this.user,
+    required this.examTitle,
+  });
 
   @override
   State<MCQExamPage> createState() => _MCQExamPageState();
 }
 
 class _MCQExamPageState extends State<MCQExamPage> {
-  int _currentIndex = 0;
-  final Map<String, int> _answers = {};
-  final AdminService _adminService = AdminService();
+  final Map<String, int> _selectedAnswers = {};
+  bool _submitted = false;
+
+  int get score {
+    int s = 0;
+    for (final q in widget.questions) {
+      if (_selectedAnswers[q.id] == q.correctAnswerIndex) {
+        s += 1;
+      }
+    }
+    return s;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final question = widget.questions[_currentIndex];
-    final selectedIndex = _answers[question.id];
-
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
+        title: Text(widget.examTitle,
+            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
         backgroundColor: Colors.white,
         elevation: 0,
-        title: Text(widget.exam.name, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        leading: IconButton(icon: const Icon(Icons.close, color: Colors.black), onPressed: () => Navigator.pop(context)),
-        actions: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Text(
-                "${_currentIndex + 1} / ${widget.questions.length}",
-                style: const TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.bold),
+        iconTheme: const IconThemeData(color: Colors.black),
+      ),
+      body: Column(
+        children: [
+          if (_submitted)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+              color: const Color(0xFFDCFCE7),
+              child: Column(
+                children: [
+                  const Text(
+                    "Exam Completed!",
+                    style: TextStyle(
+                        color: Color(0xFF166534), fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Your Score: $score / ${widget.questions.length}",
+                    style: const TextStyle(
+                        color: Color(0xFF166534), fontSize: 24, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: widget.questions.length,
+              itemBuilder: (context, index) {
+                final q = widget.questions[index];
+                return _buildQuestionCard(q);
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                onPressed: _submitted ? null : _onSubmit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFA855F7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(
+                  _submitted ? "Please wait..." : "Submit Exam",
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                ),
               ),
             ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: LinearProgressIndicator(
-                value: (_currentIndex + 1) / widget.questions.length,
-                backgroundColor: const Color(0xFFF1F5F9),
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFA855F7)),
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    );
+  }
+
+  Widget _buildQuestionCard(QuestionModel q) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            q.question,
+            style: const TextStyle(
+                fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          ),
+          const SizedBox(height: 20),
+          ...List.generate(q.options.length, (index) {
+            final isSelected = _selectedAnswers[q.id] == index;
+            final isCorrect = q.correctAnswerIndex == index;
+
+            Color? bgColor;
+            Color? borderColor;
+            Widget? suffixIcon;
+
+            if (_submitted) {
+              if (isCorrect) {
+                bgColor = const Color(0xFFDCFCE7);
+                borderColor = const Color(0xFF166534);
+                suffixIcon = const Icon(Icons.check_circle, color: Color(0xFF166534), size: 20);
+              } else if (isSelected && !isCorrect) {
+                bgColor = const Color(0xFFFEE2E2);
+                borderColor = const Color(0xFF991B1B);
+                suffixIcon = const Icon(Icons.cancel, color: Color(0xFF991B1B), size: 20);
+              }
+            } else if (isSelected) {
+              bgColor = const Color(0xFFF3E8FF);
+              borderColor = const Color(0xFFA855F7);
+            }
+
+            return GestureDetector(
+              onTap: _submitted ? null : () => setState(() => _selectedAnswers[q.id] = index),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: bgColor ?? Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: borderColor ?? Colors.grey.shade200),
+                ),
+                child: Row(
                   children: [
-                    const SizedBox(height: 16),
-                    Text(
-                      question.text,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    Radio<int>(
+                      value: index,
+                      groupValue: _selectedAnswers[q.id],
+                      activeColor: _submitted
+                          ? (isCorrect ? Colors.green : Colors.red)
+                          : const Color(0xFFA855F7),
+                      onChanged: _submitted
+                          ? null
+                          : (val) {
+                              setState(() {
+                                _selectedAnswers[q.id] = val!;
+                              });
+                            },
                     ),
-                    const SizedBox(height: 32),
-                    ...List.generate(question.options.length, (index) {
-                      final option = question.options[index];
-                      final isSelected = selectedIndex == index;
-                      return GestureDetector(
-                        onTap: () => setState(() => _answers[question.id] = index),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 16),
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFF3E8FF) : const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: isSelected ? const Color(0xFFA855F7) : Colors.transparent),
-                          ),
-                          child: Row(
-                            children: [
-                              Radio<int>(
-                                value: index,
-                                groupValue: selectedIndex,
-                                activeColor: const Color(0xFFA855F7),
-                                onChanged: (val) => setState(() => _answers[question.id] = val!),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(option.text, style: TextStyle(color: isSelected ? Colors.black : Colors.black87))),
-                            ],
-                          ),
+                    Expanded(
+                      child: Text(
+                        q.options[index],
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: isSelected || (isCorrect && _submitted)
+                              ? Colors.black
+                              : Colors.black87,
+                          fontWeight: isSelected || (isCorrect && _submitted)
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
-                      );
-                    }),
+                      ),
+                    ),
+                    if (suffixIcon != null) suffixIcon,
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_currentIndex < widget.questions.length - 1) {
-                      setState(() => _currentIndex++);
-                    } else {
-                      _submitExam();
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFA855F7),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text(
-                    _currentIndex == widget.questions.length - 1 ? "Finish Exam" : "Next Question",
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+            );
+          }),
+        ],
       ),
     );
   }
 
-  void _submitExam() async {
-    double score = 0;
-    for (var q in widget.questions) {
-      if (_answers[q.id] == q.correctAnswerIndex) {
-        score += q.marks;
+  void _onSubmit() {
+    setState(() {
+      _submitted = true;
+    });
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted) {
+        _onFinish();
       }
-    }
+    });
+  }
 
-    final attempt = StudentAttempt(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      examId: widget.exam.id,
-      studentEmail: widget.user.email,
-      answers: _answers,
-      startTime: DateTime.now(),
-      submitTime: DateTime.now(),
-      score: score,
-    );
-
-    await _adminService.submitAttempt(attempt);
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ExamCompletedPage(
-            score: score.toInt(),
-            total: widget.questions.length,
-            user: widget.user,
-          ),
+  void _onFinish() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExamCompletedPage(
+          score: score,
+          total: widget.questions.length,
+          user: widget.user,
         ),
-      );
-    }
+      ),
+    );
   }
 }

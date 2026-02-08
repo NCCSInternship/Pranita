@@ -1,54 +1,57 @@
 final Map<String, dynamic> mathExamDummy = {
-  "id": "math1",
-  "title": "Mathematics Mid-term",
+  "id": "math_01",
+  "title": "Calculus Mid-term",
   "subject": "Mathematics",
-  "type": "MCQ",
   "duration": 90,
+  "questionCount": 20,
   "questions": [
     {
-      "id": "m1",
+      "id": "q1",
       "type": "MCQ",
-      "question": "What is 15 + 27?",
-      "options": ["32", "42", "38", "45"],
-      "correctIndex": 1
+      "question": "What is the derivative of sin(x)?",
+      "options": ["cos(x)", "-cos(x)", "sin(x)", "tan(x)"],
+      "correctIndex": 0,
+      "marks": 1.0
     },
     {
-      "id": "m2",
-      "type": "MCQ",
-      "question": "Solve for x: 2x - 5 = 9",
-      "options": ["2", "7", "4", "14"],
-      "correctIndex": 1
+      "id": "q2",
+      "type": "Subjective",
+      "question": "Explain the concept of a limit in calculus.",
+      "options": [],
+      "marks": 5.0
     },
     {
-      "id": "m3",
+      "id": "q3",
       "type": "MCQ",
-      "question": "What is the square root of 144?",
-      "options": ["10", "11", "12", "14"],
-      "correctIndex": 2
+      "question": "The integral of 1/x is?",
+      "options": ["x", "e^x", "ln|x|", "x^2"],
+      "correctIndex": 2,
+      "marks": 1.0
     }
   ]
 };
 
 final Map<String, dynamic> physicsExamDummy = {
-  "id": "phys1",
+  "id": "phys_01",
   "title": "Thermodynamics Unit Test",
   "subject": "Physics",
-  "type": "Descriptive",
   "duration": 45,
+  "questionCount": 15,
   "questions": [
     {
       "id": "p1",
-      "type": "Descriptive",
-      "question": "State the First Law of Thermodynamics and explain its significance.",
-      "options": [],
-      "correctIndex": 0
+      "type": "MCQ",
+      "question": "Which law states that energy cannot be created or destroyed?",
+      "options": ["First Law", "Second Law", "Third Law", "Zeroth Law"],
+      "correctIndex": 0,
+      "marks": 1.0
     },
     {
       "id": "p2",
-      "type": "Descriptive",
-      "question": "Define entropy and discuss its relationship with the second law of thermodynamics.",
+      "type": "Subjective",
+      "question": "Describe the Carnot cycle and its efficiency.",
       "options": [],
-      "correctIndex": 0
+      "marks": 5.0
     }
   ]
 };

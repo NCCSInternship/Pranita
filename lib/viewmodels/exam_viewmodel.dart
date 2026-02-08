@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/exam_model.dart';
+import 'exam_model.dart';
 
 class ExamViewModel extends ChangeNotifier {
   final ExamModel exam;
@@ -25,7 +25,7 @@ class ExamViewModel extends ChangeNotifier {
   int get score {
     int s = 0;
     for (var q in exam.questions) {
-      if (selectedAnswers[q.id] == q.correctAnswerIndex) {
+      if (selectedAnswers[q.id] == q.correctOptionIndex) {
         s++;
       }
     }

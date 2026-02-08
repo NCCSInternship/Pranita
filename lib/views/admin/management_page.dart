@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../models/admin_models.dart';
 import '../../services/admin_service.dart';
-import '../../viewmodels/login_viewmodel.dart';
 
 class ManagementPage extends StatefulWidget {
   final String type;
-  const ManagementPage({super.key, required this.type});
+  final bool isViewOnly;
+
+  const ManagementPage({
+    super.key,
+    required this.type,
+    this.isViewOnly = false,
+  });
 
   @override
   State<ManagementPage> createState() => _ManagementPageState();
@@ -19,11 +23,20 @@ class _ManagementPageState extends State<ManagementPage> {
 
   String get title {
     switch (widget.type) {
-      case 'program_type': return 'Program Types';
-      case 'class': return 'Classes';
-      case 'subject': return 'Subjects';
-      case 'exercise': return 'Exercises';
-      default: return 'Management';
+      case 'program_type':
+        return 'Program Types';
+      case 'class':
+        return 'Classes';
+      case 'subject':
+        return 'Subjects';
+      case 'exercise':
+        return 'Exercises';
+      case 'question_bank':
+        return 'Question Banks';
+      case 'exam':
+        return 'All Exams';
+      default:
+        return 'Management';
     }
   }
 
@@ -35,6 +48,7 @@ class _ManagementPageState extends State<ManagementPage> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
+
     switch (widget.type) {
       case 'program_type':
         _items = await _service.getProgramTypes();
@@ -48,15 +62,19 @@ class _ManagementPageState extends State<ManagementPage> {
       case 'exercise':
         _items = await _service.getExercises();
         break;
+      case 'question_bank':
+        _items = await _service.getQuestionBanks();
+        break;
+      case 'exam':
+        _items = await _service.getExams();
+        break;
     }
+
     setState(() => _isLoading = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Check if current user is Admin (View-only)
-    final isAdmin = context.watch<LoginViewModel>().isLoading == false; // Simplified check or pass user role
-
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -65,74 +83,127 @@ class _ManagementPageState extends State<ManagementPage> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
           title,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
+          : _items.isEmpty
+          ? Center(child: Text("No $title found."))
           : ListView.builder(
-              padding: const EdgeInsets.all(24),
-              itemCount: _items.length,
-              itemBuilder: (context, index) {
-                final item = _items[index];
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade100),
-                  ),
-                  child: Row(
+        padding: const EdgeInsets.all(24),
+        itemCount: _items.length,
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          String name = "";
+          String subtitle = "";
+          String status = "Active";
+
+          if (widget.type == 'exam') {
+            final exam = item as Exam;
+            name = exam.name;
+            subtitle = "Status: ${exam.status}";
+            status = exam.status;
+          }
+          else if (widget.type == 'question_bank') {
+            final bank = item as QuestionBank;
+            name = bank.title;
+            subtitle = "${bank.institution} • ${bank.year}";
+            status = bank.status;
+          }
+          else {
+            name = item.name;
+            status = item.status;
+          }
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade100),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              item.status,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: item.status == "Active" ? Colors.green : Colors.red,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0F172A),
                         ),
                       ),
-                      // Hide actions for Admin role
-                      if (item.id != '1' && item.id != '2' && item.id != '3') // Simple check
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, color: Colors.blueGrey, size: 20),
-                            onPressed: () => _showAddEditDialog(context, item: item),
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                            fontSize: 13,
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                            onPressed: () async {
-                              await _deleteItem(item.id);
-                              _loadData();
-                            },
-                          ),
-                        ],
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      Text(
+                        status,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: (status == "Active" ||
+                              status == "Published")
+                              ? Colors.green
+                              : Colors.red,
+                        ),
                       ),
                     ],
                   ),
-                );
-              },
+                ),
+                if (!widget.isViewOnly &&
+                    widget.type != 'exam' &&
+                    widget.type != 'question_bank')
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          color: Colors.blueGrey,
+                          size: 20,
+                        ),
+                        onPressed: () =>
+                            _showAddEditDialog(context, item: item),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.redAccent,
+                          size: 20,
+                        ),
+                        onPressed: () async {
+                          await _deleteItem(item.id);
+                          _loadData();
+                        },
+                      ),
+                    ],
+                  ),
+              ],
             ),
-      // Hide FAB for Admin role
-      floatingActionButton: FloatingActionButton(
+          );
+        },
+      ),
+      floatingActionButton:
+      (widget.isViewOnly ||
+          widget.type == 'exam' ||
+          widget.type == 'question_bank')
+          ? null
+          : FloatingActionButton(
         backgroundColor: const Color(0xFFA855F7),
         onPressed: () => _showAddEditDialog(context),
         child: const Icon(Icons.add, color: Colors.white),
@@ -142,16 +213,25 @@ class _ManagementPageState extends State<ManagementPage> {
 
   Future<void> _deleteItem(String id) async {
     switch (widget.type) {
-      case 'program_type': await _service.deleteProgramType(id); break;
-      case 'class': await _service.deleteClass(id); break;
-      case 'subject': await _service.deleteSubject(id); break;
-      case 'exercise': await _service.deleteExercise(id); break;
+      case 'program_type':
+        await _service.deleteProgramType(id);
+        break;
+      case 'class':
+        await _service.deleteClass(id);
+        break;
+      case 'subject':
+        await _service.deleteSubject(id);
+        break;
+      case 'exercise':
+        await _service.deleteExercise(id);
+        break;
     }
   }
 
   void _showAddEditDialog(BuildContext context, {dynamic item}) {
     final bool isEditing = item != null;
-    final nameController = TextEditingController(text: isEditing ? item.name : "");
+    final nameController =
+    TextEditingController(text: isEditing ? item.name : "");
     String status = isEditing ? item.status : "Active";
 
     showDialog(
@@ -159,7 +239,8 @@ class _ManagementPageState extends State<ManagementPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
               isEditing ? "Edit $title" : "Add New",
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -181,7 +262,7 @@ class _ManagementPageState extends State<ManagementPage> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: status,
+                  initialValue: status,
                   decoration: InputDecoration(
                     labelText: "Status",
                     filled: true,
@@ -195,27 +276,62 @@ class _ManagementPageState extends State<ManagementPage> {
                     DropdownMenuItem(value: "Active", child: Text("Active")),
                     DropdownMenuItem(value: "Inactive", child: Text("Inactive")),
                   ],
-                  onChanged: (v) => setDialogState(() => status = v!),
+                  onChanged: (v) =>
+                      setDialogState(() => status = v ?? "Active"),
                 ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text("Cancel", style: TextStyle(color: Colors.blueGrey)),
+                child: const Text(
+                  "Cancel",
+                  style: TextStyle(color: Colors.blueGrey),
+                ),
               ),
               ElevatedButton(
                 onPressed: () async {
-                  final id = isEditing ? item.id : DateTime.now().millisecondsSinceEpoch.toString();
+                  final id = isEditing
+                      ? item.id
+                      : DateTime.now()
+                      .millisecondsSinceEpoch
+                      .toString();
+
                   if (widget.type == 'program_type') {
-                    final pt = ProgramType(id: id, name: nameController.text, code: isEditing ? item.code : "", status: status);
-                    isEditing ? await _service.updateProgramType(pt) : await _service.addProgramType(pt);
+                    final pt = ProgramType(
+                      id: id,
+                      name: nameController.text,
+                      code: isEditing ? item.code : "",
+                      status: status,
+                    );
+                    isEditing
+                        ? await _service.updateProgramType(pt)
+                        : await _service.addProgramType(pt);
                   } else if (widget.type == 'class') {
-                    final cl = ClassModel(id: id, name: nameController.text, longName: "", shortName: "", orderCode: "", status: status, programTypeId: "1");
-                    isEditing ? await _service.updateClass(cl) : await _service.addClass(cl);
+                    final cl = ClassModel(
+                      id: id,
+                      name: nameController.text,
+                      longName: "",
+                      shortName: "",
+                      orderCode: "",
+                      status: status,
+                      programTypeId: "1",
+                    );
+                    isEditing
+                        ? await _service.updateClass(cl)
+                        : await _service.addClass(cl);
                   } else if (widget.type == 'subject') {
-                    final sub = Subject(id: id, name: nameController.text, code: "", orderCode: "", status: status, classId: "1");
-                    isEditing ? await _service.updateSubject(sub) : await _service.addSubject(sub);
+                    final sub = Subject(
+                      id: id,
+                      name: nameController.text,
+                      code: "",
+                      orderCode: "",
+                      status: status,
+                      classId: "1",
+                    );
+                    isEditing
+                        ? await _service.updateSubject(sub)
+                        : await _service.addSubject(sub);
                   } else if (widget.type == 'exercise') {
                     final ex = Exercise(
                       id: id,
@@ -224,12 +340,14 @@ class _ManagementPageState extends State<ManagementPage> {
                       description: "",
                       status: status,
                       subjectId: "1",
-                      createdBy: isEditing ? item.createdBy : "teacher", // Assume teacher for this demo
-                      updatedBy: isEditing ? "teacher" : null,
+                      createdBy: isEditing ? item.createdBy : "admin",
+                      updatedBy: isEditing ? "admin" : null,
                     );
-                    isEditing ? await _service.updateExercise(ex) : await _service.addExercise(ex);
+                    isEditing
+                        ? await _service.updateExercise(ex)
+                        : await _service.addExercise(ex);
                   }
-                  
+
                   if (mounted) {
                     _loadData();
                     Navigator.pop(context);
@@ -237,13 +355,16 @@ class _ManagementPageState extends State<ManagementPage> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFA855F7),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                child: const Text("Save", style: TextStyle(color: Colors.white)),
+                child:
+                const Text("Save", style: TextStyle(color: Colors.white)),
               ),
             ],
           );
-        }
+        },
       ),
     );
   }

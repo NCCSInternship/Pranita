@@ -40,15 +40,39 @@ class _ExamManagementPageState extends State<ExamManagementPage> {
     setState(() => _isLoading = false);
   }
 
-  void _publishExam() {
+  Future<void> _publishExam() async {
     if (selectedBankId == null || _nameController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please fill all fields and select a Question Bank")));
       return;
     }
+
+    // Calculate total marks from questions in the bank
+    final questions = await _adminService.getQuestionsByBank(selectedBankId!);
+    double calculatedTotalMarks = questions.fold(0.0, (sum, q) => sum + q.marks);
+
+    if (questions.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Warning: The selected Question Bank is empty.")));
+    }
+
+    final newExam = Exam(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: _nameController.text,
+      subjectId: selectedSubjectId!,
+      classId: selectedClassId!,
+      programTypeId: selectedProgramId!,
+      questionBankId: selectedBankId!,
+      durationMinutes: int.tryParse(_durationController.text) ?? 60,
+      totalMarks: calculatedTotalMarks,
+      status: 'Published',
+      createdBy: widget.user.name,
+    );
+
+    await _adminService.saveExam(newExam);
     
-    // Logic to save Exam to backend...
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Exam Published Successfully!")));
-    Navigator.pop(context);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Exam Published Successfully!")));
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -60,7 +84,9 @@ class _ExamManagementPageState extends State<ExamManagementPage> {
         backgroundColor: const Color(0xFFA855F7),
         elevation: 0,
       ),
-      body: SingleChildScrollView(
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator(color: Color(0xFFA855F7)))
+        : SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,21 +94,34 @@ class _ExamManagementPageState extends State<ExamManagementPage> {
             const Text("Step 1: Academic Structure", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             _buildDropdown("Program", _programs.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), selectedProgramId, (val) async {
-              setState(() { selectedProgramId = val; selectedClassId = null; selectedSubjectId = null; selectedBankId = null; _banks = []; });
+              setState(() { 
+                selectedProgramId = val; selectedClassId = null; selectedSubjectId = null; 
+                selectedBankId = null; 
+                _classes = []; _subjects = []; _banks = []; 
+              });
               final classes = await _adminService.getClasses();
               setState(() => _classes = classes.where((c) => c.programTypeId == val).toList());
             }),
             const SizedBox(height: 12),
             _buildDropdown("Class", _classes.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), selectedClassId, (val) async {
-              setState(() { selectedClassId = val; selectedSubjectId = null; selectedBankId = null; _banks = []; });
+              setState(() { 
+                selectedClassId = val; selectedSubjectId = null; 
+                selectedBankId = null; 
+                _subjects = []; _banks = []; 
+              });
               final subjects = await _adminService.getSubjects();
               setState(() => _subjects = subjects.where((s) => s.classId == val).toList());
             }),
             const SizedBox(height: 12),
             _buildDropdown("Subject", _subjects.map((e) => DropdownMenuItem(value: e.id, child: Text(e.name))).toList(), selectedSubjectId, (val) async {
-              setState(() { selectedSubjectId = val; selectedBankId = null; });
+              setState(() { 
+                selectedSubjectId = val; selectedBankId = null; 
+                _banks = []; 
+              });
               final banks = await _adminService.getQuestionBanks();
-              setState(() => _banks = banks.where((b) => b.subjectId == val).toList());
+              setState(() {
+                _banks = banks.where((b) => b.subjectId == val).toList();
+              });
             }),
             
             const SizedBox(height: 40),
@@ -91,11 +130,6 @@ class _ExamManagementPageState extends State<ExamManagementPage> {
             _buildDropdown("Select Question Bank", _banks.map((e) => DropdownMenuItem(value: e.id, child: Text(e.title))).toList(), selectedBankId, (val) {
               setState(() => selectedBankId = val);
             }),
-            if (selectedBankId == null && selectedSubjectId != null && _banks.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Text("No Question Banks found for this subject. Create one first.", style: TextStyle(color: Colors.orange, fontSize: 12)),
-              ),
             
             const SizedBox(height: 40),
             const Text("Step 3: Exam Settings", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -120,10 +154,12 @@ class _ExamManagementPageState extends State<ExamManagementPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFA855F7),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
                 ),
                 child: const Text("Publish Exam", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
+            const SizedBox(height: 40),
           ],
         ),
       ),
@@ -134,8 +170,9 @@ class _ExamManagementPageState extends State<ExamManagementPage> {
     return DropdownButtonFormField<String>(
       value: val,
       decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-      items: items,
+      items: items.isEmpty ? null : items,
       onChanged: onChange,
+      disabledHint: Text("Select previous step first", style: TextStyle(color: Colors.grey.shade400, fontSize: 14)),
     );
   }
 }
