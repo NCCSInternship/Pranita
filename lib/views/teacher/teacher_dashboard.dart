@@ -1,252 +1,388 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../login_page.dart';
 import 'question_bank_list_page.dart';
 import 'exam_management_page.dart';
+import 'create_exercise_page.dart';
 
 class TeacherDashboard extends StatelessWidget {
   final UserModel user;
 
-  const TeacherDashboard({
-    super.key,
-    required this.user,
-  });
+  const TeacherDashboard({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
+      backgroundColor: const Color(0xFFF3F0FF),
+      body: Stack(
+        children: [
+          // Background soft blurs for a modern look
+          Positioned(
+            top: -50,
+            right: -50,
+            child: Container(
+              width: 250,
+              height: 250,
               decoration: BoxDecoration(
-                color: colorScheme.primary,
-                borderRadius: BorderRadius.circular(12),
+                shape: BoxShape.circle,
+                color: const Color(0xFFD1C4E9).withValues(alpha: 0.5),
               ),
-              child: const Icon(Icons.menu_book, color: Colors.white, size: 20),
             ),
-            const SizedBox(width: 12),
-            const Text("Teacher Portal"),
-          ],
-        ),
-        actions: [
-          Row(
-            children: [
-              Text(
-                user.name,
-                style: TextStyle(
-                  color: colorScheme.onSurface.withOpacity(0.8),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                icon: const Icon(Icons.logout),
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => const LoginPage()),
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-            ],
           ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Welcome Back,",
-              style: TextStyle(
-                fontSize: 16,
-                color: colorScheme.onSurface.withOpacity(0.6),
+          Positioned(
+            bottom: 100,
+            left: -80,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFE1BEE7).withValues(alpha: 0.4),
               ),
             ),
-            Text(
-              user.name,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 32),
-            
-            // Action Cards stacked vertically for better mobile support
-            _buildActionCard(
-              context,
-              title: "Question Banks",
-              description: "Build and organize your repository of questions to be reused across multiple exams.",
-              buttonText: "Manage Questions",
-              icon: Icons.storage_rounded,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => QuestionBankListPage(user: user)),
-              ),
-            ),
-            const SizedBox(height: 20),
-            _buildActionCard(
-              context,
-              title: "Exams",
-              description: "Create, schedule, and publish exams for students.",
-              buttonText: "Create Exam",
-              icon: Icons.assignment_rounded,
-              showArrow: true,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => ExamManagementPage(user: user)),
-              ),
-            ),
-            
-            const SizedBox(height: 40),
-            const Text(
-              "Recent Activity",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            _buildRecentActivityItem(context, "Created 'Mathematics Final' Exam", "2 hours ago"),
-            _buildRecentActivityItem(context, "Added 15 questions to 'Science Bank'", "Yesterday"),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionCard(
-    BuildContext context, {
-    required String title,
-    required String description,
-    required String buttonText,
-    required IconData icon,
-    required VoidCallback onTap,
-    bool showArrow = false,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: colorScheme.outlineVariant.withOpacity(0.5)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          SafeArea(
+            child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: colorScheme.primary, size: 24),
-                ),
-                const SizedBox(width: 16),
+                _buildModernHeader(context),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurface,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 16),
+                        _buildWelcomeSection(),
+                        const SizedBox(height: 40),
+                        _buildActionGrid(context),
+                        const SizedBox(height: 40),
+                        const Text(
+                          'Recent Activity',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF4A148C),
+                            letterSpacing: -0.5,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: colorScheme.onSurface.withOpacity(0.6),
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
+                        const SizedBox(height: 20),
+                        _buildActivityList(),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: onTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colorScheme.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      buttonText,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    if (showArrow) ...[
-                      const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right, size: 18),
-                    ],
-                  ],
-                ),
-              ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernHeader(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildGlassIconButton(Icons.menu, () {}),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white, width: 1),
+            ),
+            child: const Icon(Icons.person_outline_rounded, color: Color(0xFF673AB7), size: 28),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGlassIconButton(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white, width: 1),
+        ),
+        child: Icon(icon, color: const Color(0xFF673AB7), size: 24),
+      ),
+    );
+  }
+
+  Widget _buildWelcomeSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Hi, ${user.name}',
+          style: const TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF311B92),
+            letterSpacing: -1,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Empower learning, one question at a time.',
+          style: TextStyle(
+            fontSize: 14,
+            color: const Color(0xFF4527A0).withValues(alpha: 0.6),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionGrid(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 2,
+      crossAxisSpacing: 20,
+      mainAxisSpacing: 20,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 1.0,
+      children: [
+        _buildStyleCard(
+          context,
+          'Question Banks',
+          'Manage Data',
+          const Color(0xFF5C6BC0),
+          Icons.storage_rounded,
+              () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => QuestionBankListPage(user: user),
+            ),
+          ),
+        ),
+        _buildStyleCard(
+          context,
+          'Exams',
+          'Create & Publish',
+          const Color(0xFFEC407A),
+          Icons.assignment_rounded,
+              () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ExamManagementPage(user: user),
+            ),
+          ),
+        ),
+        _buildStyleCard(
+          context,
+          'Create Exercise',
+          'Practice Session',
+          const Color(0xFF26A69A),
+          Icons.add_task_rounded,
+              () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CreateExercisePage(user: user),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStyleCard(
+      BuildContext context,
+      String title,
+      String subtitle,
+      Color color,
+      IconData icon,
+      VoidCallback onTap,
+      ) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.7),
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: color, size: 26),
+                  ),
+                  const Spacer(),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF311B92),
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: color.withValues(alpha: 0.7),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildRecentActivityItem(BuildContext context, String title, String time) {
-    final colorScheme = Theme.of(context).colorScheme;
+  Widget _buildActivityList() {
+    return Column(
+      children: [
+        _buildActivityItem(
+          "Created 'Mathematics Final' Exam",
+          "2 hours ago",
+          Icons.add_circle_outline,
+        ),
+        _buildActivityItem(
+          "Added 15 questions to 'Science Bank'",
+          "Yesterday",
+          Icons.playlist_add,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActivityItem(String title, String time, IconData icon) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colorScheme.outlineVariant.withOpacity(0.3)),
+        color: Colors.white.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white, width: 1),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: colorScheme.primary.withOpacity(0.1),
-              shape: BoxShape.circle,
+              color: const Color(0xFFBA68C8).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.history, size: 16, color: colorScheme.primary),
+            child: Icon(icon, color: const Color(0xFF9C27B0), size: 20),
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
-          ),
-          Text(
-            time,
-            style: TextStyle(
-              color: colorScheme.onSurface.withOpacity(0.5),
-              fontSize: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF311B92),
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  time,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade600,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showLogoutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+        child: AlertDialog(
+          backgroundColor: Colors.white.withValues(alpha: 0.9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(32),
+          ),
+          title: const Text(
+            'Confirm Logout',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF311B92),
+            ),
+          ),
+          content: const Text('Are you sure you want to log out?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.grey),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LoginPage(),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD32F2F),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Logout',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

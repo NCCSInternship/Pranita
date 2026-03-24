@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
+import '../login_page.dart';
 
 class ProfilePage extends StatelessWidget {
   final UserModel user;
@@ -14,20 +15,9 @@ class ProfilePage extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         title: const Text(
-          "Student Portal",
-          style: TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.bold),
+          "Profile",
+          style: TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.layers_outlined, color: Colors.blueGrey),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline, color: Color(0xFFA855F7)),
-            onPressed: () {},
-          ),
-          const SizedBox(width: 8),
-        ],
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
@@ -51,6 +41,7 @@ class ProfilePage extends StatelessWidget {
                   CircleAvatar(
                     radius: 50,
                     backgroundColor: const Color(0xFFF3E8FF),
+                    backgroundImage: NetworkImage('https://i.pravatar.cc/150?u=${user.email}'),
                     child: Text(
                       user.name[0].toUpperCase(),
                       style: const TextStyle(
@@ -87,88 +78,30 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            // Stats Row
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatCard("Attendance", "92%", Colors.green),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: _buildStatCard("Avg. Score", "88%", const Color(0xFFA855F7)),
-                ),
-              ],
-            ),
+            _buildStatCard("Attendance", "92%", Colors.green),
             const SizedBox(height: 24),
-            // Summary Section
-            Container(
+            _buildStatCard("Average Score", "88%", const Color(0xFFA855F7)),
+            const SizedBox(height: 40),
+             SizedBox(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.grey.shade100),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Summary",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.logout, color: Colors.redAccent),
+                label: const Text('Logout', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                onPressed: () {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                    (Route<dynamic> route) => false,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.withAlpha(25),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey.shade100),
-                          ),
-                          child: const Icon(Icons.menu_book, color: Color(0xFFA855F7)),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "Total Exams Taken",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                              Text(
-                                "Academic Year 2023-2024",
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Text(
-                          "14",
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  elevation: 0,
+                ),
               ),
             ),
           ],
@@ -198,6 +131,7 @@ class ProfilePage extends StatelessWidget {
   Widget _buildStatCard(String label, String value, Color valueColor) {
     return Container(
       padding: const EdgeInsets.all(24),
+      width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),

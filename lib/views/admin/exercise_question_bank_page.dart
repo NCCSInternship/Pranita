@@ -104,7 +104,7 @@ class _ExerciseQuestionBankPageState extends State<ExerciseQuestionBankPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  bank.title ?? '',
+                                  bank.title,
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
@@ -113,12 +113,12 @@ class _ExerciseQuestionBankPageState extends State<ExerciseQuestionBankPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '${bank.institution ?? ''} • ${bank.year ?? ''}',
+                                  '${bank.institution} • ${bank.year}',
                                   style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  bank.status ?? 'Inactive',
+                                  bank.status,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,

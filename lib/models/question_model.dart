@@ -3,7 +3,9 @@ class QuestionModel {
   final String question;
   final List<String> options;
   final int correctAnswerIndex;
-  final String type; // Added to match dummy data (MCQ/Descriptive)
+  final String type; // MCQ, Subjective, etc.
+  final String? filePath;
+  final String? correctAnswer; // For Fill in the Blanks
 
   QuestionModel({
     required this.id,
@@ -11,6 +13,8 @@ class QuestionModel {
     required this.options,
     required this.correctAnswerIndex,
     required this.type,
+    this.filePath,
+    this.correctAnswer,
   });
 
   factory QuestionModel.fromMap(Map<String, dynamic> map) {
@@ -20,6 +24,8 @@ class QuestionModel {
       options: map['options'] != null ? List<String>.from(map['options']) : [],
       correctAnswerIndex: map['correctIndex'] ?? map['correctAnswerIndex'] ?? 0,
       type: map['type'] ?? 'MCQ',
+      filePath: map['filePath'],
+      correctAnswer: map['correctAnswer'],
     );
   }
 
@@ -30,6 +36,8 @@ class QuestionModel {
       'options': options,
       'correctAnswerIndex': correctAnswerIndex,
       'type': type,
+      'filePath': filePath,
+      'correctAnswer': correctAnswer,
     };
   }
 }

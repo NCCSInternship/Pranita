@@ -28,7 +28,7 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
   Future<void> _loadQuestions() async {
     setState(() => _isLoading = true);
     _questions = await _adminService.getQuestionsByBank(widget.bank.id);
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
   }
 
   @override
@@ -38,8 +38,12 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
     double totalMarks = _questions.fold(0, (sum, item) => sum + item.marks);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text(widget.bank.title),
+        title: Text(widget.bank.title, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        backgroundColor: const Color(0xFFA855F7),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Column(
         children: [
@@ -47,9 +51,10 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.white,
+              borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(30), bottomRight: Radius.circular(30)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -60,39 +65,44 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
               children: [
                 _buildStatItem("Questions", _questions.length.toString(), colorScheme),
                 _buildStatItem("Total Marks", totalMarks.toStringAsFixed(1), colorScheme),
-                _buildStatItem("Subject", widget.bank.subjectId, colorScheme),
+                _buildStatItem("Subject", widget.bank.subject, colorScheme),
               ],
             ),
           ),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFFA855F7)))
                 : _questions.isEmpty
-                    ? const Center(child: Text("No questions added to this bank yet."))
+                    ? const Center(child: Text("No questions added to this bank yet.", style: TextStyle(color: Colors.grey)))
                     : ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(20),
                         itemCount: _questions.length,
                         itemBuilder: (context, index) {
                           final q = _questions[index];
                           return Card(
                             margin: const EdgeInsets.only(bottom: 16),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20), 
+                              side: BorderSide(color: Colors.grey.shade100),
+                            ),
                             child: ExpansionTile(
-                              collapsedIconColor: colorScheme.primary,
-                              iconColor: colorScheme.primary,
+                              collapsedIconColor: const Color(0xFFA855F7),
+                              iconColor: const Color(0xFFA855F7),
                               title: Text(
                                 "Q${index + 1}. ${q.text}",
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: colorScheme.primary,
+                                  color: Color(0xFF1E293B),
                                 ),
                               ),
                               subtitle: Text(
                                 "Marks: ${q.marks} • Difficulty: ${q.difficulty}",
-                                style: TextStyle(fontSize: 12, color: colorScheme.onSurface.withOpacity(0.6)),
+                                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                               ),
                               children: [
                                 Padding(
-                                  padding: const EdgeInsets.all(16.0),
+                                  padding: const EdgeInsets.all(20.0),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -100,15 +110,15 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
                                         ...q.options.asMap().entries.map((entry) {
                                           final opt = entry.value;
                                           return Padding(
-                                            padding: const EdgeInsets.only(bottom: 8.0),
+                                            padding: const EdgeInsets.only(bottom: 10.0),
                                             child: Row(
                                               children: [
                                                 Icon(
                                                   opt.isCorrect ? Icons.check_circle : Icons.circle_outlined,
-                                                  color: opt.isCorrect ? Colors.green : Colors.grey,
-                                                  size: 18,
+                                                  color: opt.isCorrect ? Colors.green : Colors.grey.shade300,
+                                                  size: 20,
                                                 ),
-                                                const SizedBox(width: 10),
+                                                const SizedBox(width: 12),
                                                 Expanded(
                                                   child: Text(
                                                     opt.text,
@@ -123,11 +133,12 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
                                           );
                                         }),
                                       if (q.type == 'descriptive')
-                                        const Padding(
-                                          padding: EdgeInsets.symmetric(vertical: 8.0),
-                                          child: Text("Descriptive question - no options to display."),
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(12)),
+                                          child: const Text("Descriptive question - no options to display.", style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey)),
                                         ),
-                                      const Divider(),
+                                      const Divider(height: 32),
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.end,
                                         children: [
@@ -145,31 +156,33 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
                                               );
                                               _loadQuestions();
                                             },
-                                            icon: const Icon(Icons.edit, size: 16),
+                                            icon: const Icon(Icons.edit_outlined, size: 18),
                                             label: const Text("Edit"),
-                                            style: TextButton.styleFrom(foregroundColor: colorScheme.primary),
+                                            style: TextButton.styleFrom(foregroundColor: const Color(0xFFA855F7)),
                                           ),
+                                          const SizedBox(width: 8),
                                           TextButton.icon(
                                             onPressed: () async {
                                               final confirmed = await showDialog<bool>(
                                                 context: context,
                                                 builder: (context) => AlertDialog(
-                                                  title: const Text("Delete Question"),
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                                  title: const Text("Delete Question", style: TextStyle(fontWeight: FontWeight.bold)),
                                                   content: const Text("Are you sure you want to delete this question?"),
                                                   actions: [
                                                     TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Cancel")),
-                                                    TextButton(onPressed: () => Navigator.pop(context, true), child: const Text("Delete", style: TextStyle(color: Colors.red))),
+                                                    TextButton(onPressed: () => Navigator.pop(context, true), child: const Text("Delete", style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold))),
                                                   ],
                                                 ),
                                               );
                                               if (confirmed == true) {
-                                                await _adminService.deleteQuestion(q.id);
+                                                await _adminService.deleteQuestion(q.id, widget.bank.id);
                                                 _loadQuestions();
                                               }
                                             },
-                                            icon: const Icon(Icons.delete, size: 16),
+                                            icon: const Icon(Icons.delete_outline, size: 18),
                                             label: const Text("Delete"),
-                                            style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
                                           ),
                                         ],
                                       ),
@@ -194,7 +207,9 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
           );
           _loadQuestions();
         },
-        child: const Icon(Icons.add),
+        backgroundColor: const Color(0xFFA855F7),
+        elevation: 4,
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
@@ -202,8 +217,9 @@ class _ManageQuestionsPageState extends State<ManageQuestionsPage> {
   Widget _buildStatItem(String label, String val, ColorScheme colorScheme) {
     return Column(
       children: [
-        Text(label, style: TextStyle(color: colorScheme.onSurface.withOpacity(0.5), fontSize: 12)),
-        Text(val, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: colorScheme.primary)),
+        Text(label, style: TextStyle(color: Colors.grey.shade500, fontSize: 12, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 4),
+        Text(val, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF1E293B))),
       ],
     );
   }

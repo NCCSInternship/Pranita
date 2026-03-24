@@ -28,6 +28,7 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
   late String _difficulty;
   late double _marks;
   late String _type;
+  String? _imageUrl;
   List<MCQOption> _options = [];
   int? _correctAnswerIndex;
 
@@ -40,6 +41,7 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
     _questionText = widget.question?.text ?? '';
     _difficulty = widget.question?.difficulty ?? 'Easy';
     _marks = widget.question?.marks ?? 1.0;
+    _imageUrl = widget.question?.imageUrl;
     if (_isEditing) {
       _options = List<MCQOption>.from(widget.question!.options);
       _correctAnswerIndex = _options.indexWhere((opt) => opt.isCorrect);
@@ -52,8 +54,12 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Question' : 'Add New Question'),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -64,13 +70,16 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
             children: [
               // Question Type Dropdown
               DropdownButtonFormField<String>(
-                value: _type,
-                decoration: const InputDecoration(labelText: 'Question Type'),
+                initialValue: _type,
+                decoration: const InputDecoration(labelText: 'Question Type', border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(value: 'mcq', child: Text('Multiple Choice (MCQ)')),
                   DropdownMenuItem(value: 'descriptive', child: Text('Descriptive')),
                 ],
-                onChanged: (val) => setState(() => _type = val!),
+                onChanged: (val) => setState(() {
+                   _type = val!;
+                   if (_type == 'descriptive') _options = [];
+                }),
               ),
               const SizedBox(height: 20),
               TextFormField(
@@ -80,6 +89,41 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
                 onSaved: (val) => _questionText = val!,
                 maxLines: 3,
               ),
+              const SizedBox(height: 16),
+
+              // Image URL Field
+              TextFormField(
+                initialValue: _imageUrl,
+                decoration: const InputDecoration(
+                  labelText: 'Image URL (Optional)',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.image_outlined),
+                  hintText: 'https://example.com/image.jpg',
+                ),
+                onSaved: (val) => _imageUrl = (val != null && val.isNotEmpty) ? val : null,
+                onChanged: (val) => setState(() => _imageUrl = val),
+              ),
+
+              if (_imageUrl != null && _imageUrl!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    _imageUrl!,
+                    height: 150,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      height: 150,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Center(child: Text("Invalid Image URL")),
+                    ),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -89,13 +133,13 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
                       decoration: const InputDecoration(labelText: 'Marks', border: OutlineInputBorder()),
                       keyboardType: TextInputType.number,
                       validator: (val) => val!.isEmpty ? 'Enter marks' : null,
-                      onSaved: (val) => _marks = double.parse(val!),
+                      onSaved: (val) => _marks = double.tryParse(val!) ?? 1.0,
                     ),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: _difficulty,
+                      initialValue: _difficulty,
                       decoration: const InputDecoration(labelText: 'Difficulty', border: OutlineInputBorder()),
                       items: const ['Easy', 'Medium', 'Hard']
                           .map((d) => DropdownMenuItem(value: d, child: Text(d)))
@@ -106,11 +150,18 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
                 ],
               ),
               if (_type == 'mcq') ...[
-                const SizedBox(height: 24),
-                Text('Options', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 8),
+                const SizedBox(height: 32),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Options', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('Select Correct', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 ..._buildOptionFields(),
-                TextButton.icon(
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
                   icon: const Icon(Icons.add),
                   label: const Text('Add Option'),
                   onPressed: () => setState(() => _options.add(MCQOption(
@@ -120,13 +171,27 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
                         orderCode: '0',
                         status: 'active',
                       ))),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                 ),
               ],
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
               ElevatedButton(
                 onPressed: _saveQuestion,
-                child: const Text('Save Question'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFA855F7),
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                child: Text(
+                  _isEditing ? 'Update Question' : 'Save Question',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                ),
               ),
+              const SizedBox(height: 40),
             ],
           ),
         ),
@@ -137,38 +202,58 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
   List<Widget> _buildOptionFields() {
     return _options.asMap().entries.map((entry) {
       int index = entry.key;
-      return Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Row(
-            children: [
-              Radio<int>(
-                value: index,
-                groupValue: _correctAnswerIndex,
-                onChanged: (val) => setState(() => _correctAnswerIndex = val),
+      bool isCorrect = _correctAnswerIndex == index;
+      return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isCorrect ? const Color(0xFFF3E8FF) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isCorrect ? const Color(0xFFA855F7) : Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            // Use a GestureDetector instead of Radio to bypass deprecation while maintaining behavior
+            GestureDetector(
+              onTap: () => setState(() => _correctAnswerIndex = index),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isCorrect ? const Color(0xFFA855F7) : Colors.grey.shade400,
+                    width: 2,
+                  ),
+                  color: isCorrect ? const Color(0xFFA855F7) : Colors.transparent,
+                ),
+                child: isCorrect ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
               ),
-              Expanded(
-                child: TextFormField(
-                  initialValue: _options[index].text,
-                  onChanged: (val) {
-                    _options[index] = MCQOption(
-                      id: _options[index].id,
-                      text: val,
-                      isCorrect: _options[index].isCorrect,
-                      orderCode: _options[index].orderCode,
-                      status: _options[index].status,
-                    );
-                  },
-                  decoration: InputDecoration(labelText: 'Option ${index + 1}'),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: TextFormField(
+                initialValue: _options[index].text,
+                onChanged: (val) {
+                  _options[index] = MCQOption(
+                    id: _options[index].id,
+                    text: val,
+                    isCorrect: _options[index].isCorrect,
+                    orderCode: _options[index].orderCode,
+                    status: _options[index].status,
+                  );
+                },
+                decoration: const InputDecoration(
+                  hintText: 'Enter option text',
+                  border: InputBorder.none,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.delete, color: Colors.redAccent),
-                onPressed: () => setState(() => _options.removeAt(index)),
-              ),
-            ],
-          ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.remove_circle_outline, color: Colors.redAccent),
+              onPressed: () => setState(() => _options.removeAt(index)),
+            ),
+          ],
         ),
       );
     }).toList();
@@ -204,6 +289,7 @@ class _AddEditQuestionPageState extends State<AddEditQuestionPage> {
       id: widget.question?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       type: _type,
       text: _questionText,
+      imageUrl: _imageUrl,
       options: finalOptions,
       marks: _marks,
       difficulty: _difficulty,

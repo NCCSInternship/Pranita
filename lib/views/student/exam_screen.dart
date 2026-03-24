@@ -11,46 +11,43 @@ class ExamScreen extends StatefulWidget {
 }
 
 class _ExamScreenState extends State<ExamScreen> {
-  final Map<int, int?> _mcqAnswers = {};
-  final Map<int, String> _subjectiveAnswers = {};
+  final Map<int, dynamic> _answers = {};
   bool _isSubmitted = false;
 
   @override
   void initState() {
     super.initState();
-    // Initialize answers
+    // Initialize answers based on type
     for (int i = 0; i < widget.exam.questions.length; i++) {
-      if (widget.exam.questions[i].type == 'MCQ') {
-        _mcqAnswers[i] = null;
+      final q = widget.exam.questions[i];
+      if (q.type == 'MCQ' || q.type == 'TF') {
+        _answers[i] = null; // Store index
       } else {
-        _subjectiveAnswers[i] = "";
+        _answers[i] = ""; // Store text
       }
     }
   }
 
   void _onSubmit() {
-    setState(() {
-      _isSubmitted = true;
-    });
+    setState(() => _isSubmitted = true);
 
-    double mcqMarks = 0;
-    double subjectiveMarks = 0;
+    double totalScore = 0;
 
     for (int i = 0; i < widget.exam.questions.length; i++) {
       final q = widget.exam.questions[i];
-      if (q.type == 'MCQ') {
-        if (_mcqAnswers[i] == q.correctOptionIndex) {
-          mcqMarks += q.marks;
+      final answer = _answers[i];
+
+      if (q.type == 'MCQ' || q.type == 'TF') {
+        if (answer == q.correctOptionIndex) totalScore += q.marks;
+      } else if (q.type == 'FIB') {
+        if (answer.toString().trim().toLowerCase() == (q.correctAnswer ?? "").toLowerCase()) {
+          totalScore += q.marks;
         }
-      } else {
-        final answer = _subjectiveAnswers[i] ?? "";
-        if (answer.trim().isNotEmpty) {
-          subjectiveMarks += q.marks; // Simplified logic: if not empty, give marks
-        }
+      } else if (q.type == 'Subjective') {
+        if (answer.toString().trim().isNotEmpty) totalScore += q.marks;
       }
     }
 
-    // Show score dialog or navigate to result screen after a short delay to see feedback
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         Navigator.pushReplacement(
@@ -58,9 +55,9 @@ class _ExamScreenState extends State<ExamScreen> {
           MaterialPageRoute(
             builder: (_) => ResultScreen(
               totalQuestions: widget.exam.questions.length,
-              mcqMarks: mcqMarks,
-              subjectiveMarks: subjectiveMarks,
-              totalMarks: mcqMarks + subjectiveMarks,
+              mcqMarks: totalScore, // Simplified for now
+              subjectiveMarks: 0,
+              totalMarks: totalScore,
             ),
           ),
         );
@@ -77,13 +74,6 @@ class _ExamScreenState extends State<ExamScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF0F172A),
         elevation: 0,
-        actions: [
-          if (!_isSubmitted)
-            TextButton(
-              onPressed: _onSubmit,
-              child: const Text("SUBMIT", style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFA855F7))),
-            ),
-        ],
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(24.0),
@@ -93,21 +83,22 @@ class _ExamScreenState extends State<ExamScreen> {
           return _buildQuestionCard(question, index);
         },
       ),
-      bottomNavigationBar: _isSubmitted ? null : Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+      bottomNavigationBar: _isSubmitted ? null : _buildSubmitButton(),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)]),
+      child: ElevatedButton(
+        onPressed: _onSubmit,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFA855F7),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        child: ElevatedButton(
-          onPressed: _onSubmit,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFA855F7),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          child: const Text("Submit Exam", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-        ),
+        child: const Text("Submit Exam", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
       ),
     );
   }
@@ -127,62 +118,58 @@ class _ExamScreenState extends State<ExamScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                "Question ${index + 1}",
-                style: const TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.bold),
-              ),
+              _buildTypeBadge(q.type),
               Text("${q.marks} Marks", style: const TextStyle(color: Colors.grey, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 16),
           Text(q.text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
           const SizedBox(height: 24),
-          q.type == 'MCQ' ? _buildMCQOptions(q, index) : _buildSubjectiveField(index),
+          _buildInputArea(q, index),
         ],
       ),
     );
   }
 
-  Widget _buildMCQOptions(QuestionModel q, int qIndex) {
+  Widget _buildTypeBadge(String type) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: const Color(0xFFF3E8FF), borderRadius: BorderRadius.circular(8)),
+      child: Text(type, style: const TextStyle(color: Color(0xFFA855F7), fontSize: 11, fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Widget _buildInputArea(QuestionModel q, int index) {
+    if (q.type == 'MCQ') return _buildSelectionOptions(q.options, index, q.correctOptionIndex);
+    if (q.type == 'TF') return _buildSelectionOptions(['True', 'False'], index, q.correctOptionIndex);
+    if (q.type == 'FIB') return _buildTextField(index, false);
+    return _buildTextField(index, true); // Subjective
+  }
+
+  Widget _buildSelectionOptions(List<String> options, int qIndex, int? correctIdx) {
     return Column(
-      children: List.generate(q.options.length, (optIndex) {
-        final isSelected = _mcqAnswers[qIndex] == optIndex;
-        final isCorrect = optIndex == q.correctOptionIndex;
+      children: List.generate(options.length, (optIndex) {
+        final isSelected = _answers[qIndex] == optIndex;
+        final isCorrect = optIndex == correctIdx;
         
-        Color bgColor = Colors.white;
-        Color borderColor = Colors.grey.shade200;
-        Widget? trailing;
+        Color bgColor = isSelected ? const Color(0xFFF3E8FF) : Colors.white;
+        Color borderColor = isSelected ? const Color(0xFFA855F7) : Colors.grey.shade200;
 
         if (_isSubmitted) {
           if (isSelected) {
-            if (isCorrect) {
-              bgColor = const Color(0xFFDCFCE7);
-              borderColor = const Color(0xFF22C55E);
-              trailing = const Icon(Icons.check_circle, color: Color(0xFF22C55E));
-            } else {
-              bgColor = const Color(0xFFFEE2E2);
-              borderColor = const Color(0xFFEF4444);
-              trailing = const Icon(Icons.cancel, color: Color(0xFFEF4444));
-            }
+            bgColor = isCorrect ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
+            borderColor = isCorrect ? const Color(0xFF22C55E) : const Color(0xFFEF4444);
           } else if (isCorrect) {
             bgColor = const Color(0xFFDCFCE7);
             borderColor = const Color(0xFF22C55E);
-            trailing = const Icon(Icons.check_circle_outline, color: Color(0xFF22C55E));
           }
-        } else if (isSelected) {
-          bgColor = const Color(0xFFF3E8FF);
-          borderColor = const Color(0xFFA855F7);
         }
 
         return GestureDetector(
-          onTap: _isSubmitted ? null : () {
-            setState(() {
-              _mcqAnswers[qIndex] = optIndex;
-            });
-          },
+          onTap: _isSubmitted ? null : () => setState(() => _answers[qIndex] = optIndex),
           child: Container(
             margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: bgColor,
               borderRadius: BorderRadius.circular(12),
@@ -190,16 +177,9 @@ class _ExamScreenState extends State<ExamScreen> {
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    q.options[optIndex],
-                    style: TextStyle(
-                      color: isSelected && _isSubmitted && !isCorrect ? const Color(0xFF991B1B) : const Color(0xFF1E293B),
-                      fontWeight: isSelected || (isCorrect && _isSubmitted) ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                ),
-                if (trailing != null) trailing,
+                Expanded(child: Text(options[optIndex], style: const TextStyle(fontSize: 15))),
+                if (_isSubmitted && (isSelected || isCorrect))
+                  Icon(isCorrect ? Icons.check_circle : Icons.cancel, color: isCorrect ? Colors.green : Colors.red, size: 20),
               ],
             ),
           ),
@@ -208,13 +188,13 @@ class _ExamScreenState extends State<ExamScreen> {
     );
   }
 
-  Widget _buildSubjectiveField(int qIndex) {
+  Widget _buildTextField(int qIndex, bool isLong) {
     return TextField(
-      maxLines: 4,
+      maxLines: isLong ? 5 : 1,
       enabled: !_isSubmitted,
-      onChanged: (val) => _subjectiveAnswers[qIndex] = val,
+      onChanged: (val) => _answers[qIndex] = val,
       decoration: InputDecoration(
-        hintText: "Type your answer here...",
+        hintText: isLong ? "Type your detailed answer here..." : "Type your answer...",
         filled: true,
         fillColor: Colors.grey.shade50,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),

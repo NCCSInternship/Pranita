@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../../models/admin_models.dart';
 
 class DescriptiveQuestion {
   final String id;

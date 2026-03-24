@@ -115,12 +115,13 @@ class QuestionBank {
 
 class Question {
   final String id;
-  final String type; // mcq | subjective
+  final String type; // mcq | subjective | fib | tf
   final String text;
   final String? imageUrl;
   final String? explanation;
   final String? hint;
   final List<MCQOption> options;
+  final String? correctAnswer; // Added for Fill in the Blanks
   final double marks;
   final String difficulty;
   final String status;
@@ -138,6 +139,7 @@ class Question {
     this.explanation,
     this.hint,
     required this.options,
+    this.correctAnswer,
     required this.marks,
     required this.difficulty,
     required this.status,
@@ -156,6 +158,7 @@ class Question {
     'explanation': explanation,
     'hint': hint,
     'options': options.map((e) => e.toJson()).toList(),
+    'correctAnswer': correctAnswer,
     'marks': marks,
     'difficulty': difficulty,
     'status': status,
@@ -174,6 +177,7 @@ class Question {
     explanation: json['explanation'],
     hint: json['hint'],
     options: (json['options'] as List?)?.map((e) => MCQOption.fromJson(e)).toList() ?? [],
+    correctAnswer: json['correctAnswer'],
     marks: (json['marks'] as num).toDouble(),
     difficulty: json['difficulty'],
     status: json['status'],

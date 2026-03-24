@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 class CreateExamPage extends StatefulWidget {
@@ -8,8 +9,12 @@ class CreateExamPage extends StatefulWidget {
 }
 
 class _CreateExamPageState extends State<CreateExamPage> {
-  int selectedOption = 0; // 0=A, 1=B, 2=C, 3=D
+  String selectedType = 'MCQ';
+  int selectedOption = 0;
+
   final TextEditingController questionController = TextEditingController();
+  final TextEditingController fibController = TextEditingController();
+
   final List<TextEditingController> optionControllers = [
     TextEditingController(text: 'Option 1'),
     TextEditingController(text: 'Option 2'),
@@ -17,26 +22,57 @@ class _CreateExamPageState extends State<CreateExamPage> {
     TextEditingController(text: 'Option 4'),
   ];
 
+  String? _filePath;
+  String? _fileName;
+
   @override
   void dispose() {
     questionController.dispose();
+    fibController.dispose();
     for (var controller in optionControllers) {
       controller.dispose();
     }
     super.dispose();
   }
 
+  Future<void> _pickFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles();
+
+      if (result != null && result.files.isNotEmpty) {
+        setState(() {
+          _filePath = result.files.single.path;
+          _fileName = result.files.single.name;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('File picking failed: $e')),
+      );
+    }
+  }
+
   void _saveQuestion() {
-    if (questionController.text.isEmpty) {
+    if (questionController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter a question text')),
       );
       return;
     }
 
+    if (selectedType == 'Fill in the Blanks' &&
+        fibController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter the correct answer')),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Question saved successfully!')),
+      SnackBar(content: Text('Question ($selectedType) saved successfully!')),
     );
+
     Navigator.pop(context);
   }
 
@@ -56,7 +92,11 @@ class _CreateExamPageState extends State<CreateExamPage> {
           children: [
             const Text(
               'Create New Exam',
-              style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 18),
+              style: TextStyle(
+                color: Colors.black,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
             ),
             Text(
               '0 Questions • 60 Mins',
@@ -72,7 +112,9 @@ class _CreateExamPageState extends State<CreateExamPage> {
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.black,
               side: BorderSide(color: Colors.grey.shade300),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -82,7 +124,9 @@ class _CreateExamPageState extends State<CreateExamPage> {
             label: const Text('Publish Exam'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFA855F7),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
           const SizedBox(width: 16),
@@ -93,7 +137,6 @@ class _CreateExamPageState extends State<CreateExamPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Tabs
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -104,30 +147,57 @@ class _CreateExamPageState extends State<CreateExamPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4),
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 4,
+                        ),
                       ],
                     ),
-                    child: const Text('Exam Details', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Exam Details',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: [
-                        const Text('Questions', style: TextStyle(color: Color(0xFFA855F7), fontWeight: FontWeight.bold)),
+                        const Text(
+                          'Questions',
+                          style: TextStyle(
+                            color: Color(0xFFA855F7),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF3E8FF),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Text('0', style: TextStyle(color: Color(0xFFA855F7), fontSize: 12)),
+                          child: const Text(
+                            '0',
+                            style: TextStyle(
+                              color: Color(0xFFA855F7),
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -136,15 +206,20 @@ class _CreateExamPageState extends State<CreateExamPage> {
               ),
             ),
             const SizedBox(height: 32),
-            // Edit Question Card
             Container(
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFA855F7).withOpacity(0.3)),
+                border: Border.all(
+                  color: const Color(0xFFA855F7).withOpacity(0.3),
+                ),
                 boxShadow: [
-                  BoxShadow(color: const Color(0xFFA855F7).withOpacity(0.05), blurRadius: 20, spreadRadius: 5),
+                  BoxShadow(
+                    color: const Color(0xFFA855F7).withOpacity(0.05),
+                    blurRadius: 20,
+                    spreadRadius: 5,
+                  ),
                 ],
               ),
               child: Column(
@@ -155,27 +230,86 @@ class _CreateExamPageState extends State<CreateExamPage> {
                     children: [
                       const Text(
                         'Edit Question',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Row(
                         children: [
-                          const Text('Marks', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w500)),
+                          const Text(
+                            'Marks',
+                            style: TextStyle(
+                              color: Colors.grey,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                           const SizedBox(width: 12),
                           Container(
                             width: 60,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF3F4F6),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Text('1', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
+                            child: const Text(
+                              '1',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ],
                       ),
                     ],
                   ),
                   const SizedBox(height: 32),
-                  const Text('Question Text', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Question Type',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF3F4F6),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedType,
+                        isExpanded: true,
+                        icon: const Icon(Icons.keyboard_arrow_down),
+                        onChanged: (String? newValue) {
+                          setState(() {
+                            selectedType = newValue!;
+                            if (selectedType == 'MCQ' ||
+                                selectedType == 'True / False') {
+                              selectedOption = 0;
+                            }
+                          });
+                        },
+                        items: <String>[
+                          'MCQ',
+                          'Subjective',
+                          'Fill in the Blanks',
+                          'True / False',
+                        ].map<DropdownMenuItem<String>>((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  const Text(
+                    'Question Text',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: questionController,
@@ -193,13 +327,35 @@ class _CreateExamPageState extends State<CreateExamPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 32),
-                  const Text('Answer Options', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
-                  _buildOptionRow(0, 'A'),
-                  _buildOptionRow(1, 'B'),
-                  _buildOptionRow(2, 'C'),
-                  _buildOptionRow(3, 'D'),
+                  OutlinedButton.icon(
+                    onPressed: _pickFile,
+                    icon: const Icon(Icons.attach_file),
+                    label: const Text('Attach File'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.black,
+                      side: BorderSide(color: Colors.grey.shade300),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                  if (_fileName != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Selected file: $_fileName',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+                  if (selectedType != 'Subjective') ...[
+                    const Text(
+                      'Answer Details',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 20),
+                    _buildAnswerSection(),
+                  ],
                   const SizedBox(height: 40),
                   Row(
                     children: [
@@ -207,21 +363,40 @@ class _CreateExamPageState extends State<CreateExamPage> {
                         onPressed: _saveQuestion,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFA855F7),
-                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 16,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                        child: const Text('Save Question', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                        child: const Text(
+                          'Save Question',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       OutlinedButton(
                         onPressed: () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 16,
+                          ),
                           side: BorderSide(color: Colors.grey.shade300),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
-                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ),
@@ -234,8 +409,88 @@ class _CreateExamPageState extends State<CreateExamPage> {
     );
   }
 
+  Widget _buildAnswerSection() {
+    switch (selectedType) {
+      case 'MCQ':
+        return Column(
+          children: [
+            _buildOptionRow(0, 'A'),
+            _buildOptionRow(1, 'B'),
+            _buildOptionRow(2, 'C'),
+            _buildOptionRow(3, 'D'),
+          ],
+        );
+      case 'True / False':
+        return Column(
+          children: [
+            _buildTFRow(0, 'True'),
+            _buildTFRow(1, 'False'),
+          ],
+        );
+      case 'Fill in the Blanks':
+        return TextField(
+          controller: fibController,
+          decoration: InputDecoration(
+            hintText: 'Enter the correct answer...',
+            hintStyle: TextStyle(color: Colors.grey.shade400),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade200),
+            ),
+          ),
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildTFRow(int index, String label) {
+    final bool isSelected = selectedOption == index;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Row(
+        children: [
+          Radio<int>(
+            value: index,
+            groupValue: selectedOption,
+            activeColor: const Color(0xFFA855F7),
+            onChanged: (val) => setState(() => selectedOption = val!),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFFF3E8FF)
+                    : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFFA855F7)
+                      : Colors.transparent,
+                ),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? Colors.black : Colors.grey.shade600,
+                  fontWeight: isSelected
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOptionRow(int index, String label) {
-    bool isSelected = selectedOption == index;
+    final bool isSelected = selectedOption == index;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Row(
@@ -257,7 +512,10 @@ class _CreateExamPageState extends State<CreateExamPage> {
             child: Center(
               child: Text(
                 label,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -268,7 +526,11 @@ class _CreateExamPageState extends State<CreateExamPage> {
               decoration: BoxDecoration(
                 color: isSelected ? Colors.white : const Color(0xFFF3F4F6),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: isSelected ? const Color(0xFFA855F7) : Colors.transparent),
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFFA855F7)
+                      : Colors.transparent,
+                ),
               ),
               child: Row(
                 children: [
@@ -287,7 +549,11 @@ class _CreateExamPageState extends State<CreateExamPage> {
                   if (isSelected)
                     const Text(
                       'Correct Answer',
-                      style: TextStyle(color: Color(0xFFA855F7), fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: Color(0xFFA855F7),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                 ],
               ),

@@ -13,7 +13,7 @@ class SharedQuestionBankPage extends StatefulWidget {
 
 class _SharedQuestionBankPageState extends State<SharedQuestionBankPage> {
   final AdminService _adminService = AdminService();
-  List<QuestionBank> _banks = [];
+  Map<String, List<QuestionBank>> _groupedBanks = {};
   bool _isLoading = true;
 
   @override
@@ -25,8 +25,19 @@ class _SharedQuestionBankPageState extends State<SharedQuestionBankPage> {
   Future<void> _loadBanks() async {
     setState(() => _isLoading = true);
     final banks = await _adminService.getQuestionBanks();
+    final activeBanks = banks.where((b) => b.status == 'Active' || b.status == 'Published').toList();
+    
+    // Group banks by subject name
+    final grouped = <String, List<QuestionBank>>{};
+    for (var bank in activeBanks) {
+      if (!grouped.containsKey(bank.subject)) {
+        grouped[bank.subject] = [];
+      }
+      grouped[bank.subject]!.add(bank);
+    }
+
     setState(() {
-      _banks = banks.where((b) => b.status == 'Active' || b.status == 'Published').toList();
+      _groupedBanks = grouped;
       _isLoading = false;
     });
   }
@@ -34,7 +45,7 @@ class _SharedQuestionBankPageState extends State<SharedQuestionBankPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3E8FF), // Light purple background from image
+      backgroundColor: const Color(0xFFF3E8FF), // Light purple background
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -49,34 +60,71 @@ class _SharedQuestionBankPageState extends State<SharedQuestionBankPage> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFFA855F7)))
-          : _banks.isEmpty
-              ? _buildEmptyState()
+          : _groupedBanks.isEmpty
+              ? const Center(child: Text("No question banks available."))
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  itemCount: _banks.length,
+                  padding: const EdgeInsets.all(20),
+                  itemCount: _groupedBanks.length,
                   itemBuilder: (context, index) {
-                    final bank = _banks[index];
-                    return _buildBankHeader(bank);
+                    final subject = _groupedBanks.keys.elementAt(index);
+                    final banks = _groupedBanks[subject]!;
+                    return _buildSubjectCard(subject, banks);
                   },
                 ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return const Center(child: Text("No question banks available."));
+  Widget _buildSubjectCard(String subject, List<QuestionBank> banks) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: true,
+          title: Text(
+            subject,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF4A148C),
+            ),
+          ),
+          children: [
+            ...banks.map((bank) => _buildBankContent(bank)).toList(),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
   }
 
-  Widget _buildBankHeader(QuestionBank bank) {
+  Widget _buildBankContent(QuestionBank bank) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: Text(
-            bank.title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF4A148C)),
+        if (banksForSubject(bank.subject).length > 1)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Text(
+              bank.title,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF6B7280),
+              ),
+            ),
           ),
-        ),
         FutureBuilder<List<Question>>(
           future: _adminService.getQuestionsByBank(bank.id),
           builder: (context, snapshot) {
@@ -92,27 +140,32 @@ class _SharedQuestionBankPageState extends State<SharedQuestionBankPage> {
             );
           },
         ),
-        const SizedBox(height: 20),
       ],
     );
   }
 
+  List<QuestionBank> banksForSubject(String subject) => _groupedBanks[subject] ?? [];
+
   Widget _buildSimpleQuestionRow(Question q, int number) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             "$number. ",
-            style: const TextStyle(fontSize: 16, color: Color(0xFF1E293B)),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF334155),
+            ),
           ),
           Expanded(
             child: Text(
               q.text,
               style: const TextStyle(
-                fontSize: 16,
-                color: Color(0xFF1E293B),
+                fontSize: 15,
+                color: Color(0xFF334155),
                 height: 1.4,
               ),
             ),

@@ -17,22 +17,26 @@ class ExamModel {
 
   factory ExamModel.fromJson(Map<String, dynamic> json) {
     return ExamModel(
-      id: json['id'],
-      title: json['title'],
-      subject: json['subject'],
-      durationMinutes: json['duration'],
-      displayQuestionCount: json['questionCount'],
-      questions: (json['questions'] as List).map((q) => QuestionModel.fromJson(q)).toList(),
+      id: json['id'] ?? '',
+      title: json['title'] ?? '',
+      subject: json['subject'] ?? '',
+      durationMinutes: json['duration'] ?? 0,
+      displayQuestionCount: json['questionCount'] ?? 0,
+      questions: (json['questions'] as List?)
+              ?.map((q) => QuestionModel.fromJson(q))
+              .toList() ??
+          [],
     );
   }
 }
 
 class QuestionModel {
   final String id;
-  final String type; // 'MCQ' or 'Subjective'
+  final String type; // 'MCQ', 'Subjective', 'FIB', 'TF'
   final String text;
   final List<String> options;
-  final int? correctOptionIndex;
+  final int? correctOptionIndex; // For MCQ and TF
+  final String? correctAnswer; // For FIB
   final double marks;
 
   QuestionModel({
@@ -41,17 +45,19 @@ class QuestionModel {
     required this.text,
     required this.options,
     this.correctOptionIndex,
+    this.correctAnswer,
     required this.marks,
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
     return QuestionModel(
-      id: json['id'],
-      type: json['type'],
-      text: json['question'],
+      id: json['id'] ?? '',
+      type: json['type'] ?? 'MCQ',
+      text: json['question'] ?? '',
       options: List<String>.from(json['options'] ?? []),
       correctOptionIndex: json['correctIndex'],
-      marks: (json['marks'] as num).toDouble(),
+      correctAnswer: json['correctAnswer'],
+      marks: (json['marks'] as num?)?.toDouble() ?? 1.0,
     );
   }
 }

@@ -1,308 +1,666 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/admin_models.dart';
 import '../models/mcq_option_model.dart';
 
 class AdminService {
+  // Singleton pattern
   static final AdminService _instance = AdminService._internal();
   factory AdminService() => _instance;
   AdminService._internal() {
-    _init();
-  }
-
-  SharedPreferences? _prefs;
-  bool _isInitialized = false;
-
-  // Data lists
-  List<ProgramType> _programTypes = [];
-  List<ClassModel> _classes = [];
-  List<Subject> _subjects = [];
-  List<Exercise> _exercises = [];
-  List<QuestionBank> _questionBanks = [];
-  List<Question> _questions = [];
-  List<Exam> _exams = [];
-  List<StudentAttempt> _attempts = [];
-
-  Future<void> _init() async {
-    _prefs = await SharedPreferences.getInstance();
-    await _loadFromDisk();
-    _isInitialized = true;
-  }
-
-  Future<void> _ensureInitialized() async {
-    if (!_isInitialized) await _init();
-  }
-
-  // --- Persistence Logic ---
-
-  Future<void> _loadFromDisk() async {
-    if (_prefs == null) return;
-
-    _programTypes = _loadList('program_types', (map) => ProgramType.fromJson(map));
-    _classes = _loadList('classes', (map) => ClassModel.fromJson(map));
-    _subjects = _loadList('subjects', (map) => Subject.fromJson(map));
-    _exercises = _loadList('exercises', (map) => Exercise.fromJson(map));
-    _questionBanks = _loadList('question_banks', (map) => QuestionBank.fromJson(map));
-    _questions = _loadList('questions', (map) => Question.fromJson(map));
-    _exams = _loadList('exams', (map) => Exam.fromJson(map));
-    _attempts = _loadList('attempts', (map) => StudentAttempt.fromJson(map));
-
-    // Seed default data if empty
-    if (_programTypes.isEmpty) {
-      _programTypes = [
-        ProgramType(id: '1', name: 'Primary', code: 'PROG01', status: 'Active'),
-        ProgramType(id: '2', name: 'Secondary', code: 'PROG02', status: 'Active'),
-      ];
-    }
-    if (_classes.isEmpty) {
-      _classes = [
-        ClassModel(id: '1', name: 'Grade 7', longName: 'Seventh Grade', shortName: '7th', orderCode: '1', status: 'Active', programTypeId: '1'),
-        ClassModel(id: '2', name: 'Grade 10', longName: 'Tenth Grade', shortName: '10th', orderCode: '2', status: 'Active', programTypeId: '1'),
-        ClassModel(id: '3', name: 'Grade 9', longName: 'Ninth Grade', shortName: '9th', orderCode: '3', status: 'Active', programTypeId: '2'),
-      ];
-    }
-    if (_subjects.isEmpty) {
-      _subjects = [
-        Subject(id: '1', name: 'Mathematics', code: 'MATH101', orderCode: '1', status: 'Active', classId: '1'),
-        Subject(id: '2', name: 'Physics', code: 'PHYS101', orderCode: '2', status: 'Active', classId: '1'),
-        Subject(id: '3', name: 'Mathematics', code: 'MATH102', orderCode: '1', status: 'Active', classId: '2'),
-      ];
-    }
-    
-    if (_exercises.isEmpty) {
-      _exercises = [
-        Exercise(id: 'e1', name: 'Chapter 1 Quiz', orderCode: '1', description: 'Basic Quiz', status: 'Active', subjectId: '1', createdBy: 'admin'),
-        Exercise(id: 'e2', name: 'Midterm Practice', orderCode: '2', description: 'Midterm Prep', status: 'Active', subjectId: '1', createdBy: 'admin'),
-        Exercise(id: 'e3', name: 'Final Revision', orderCode: '3', description: 'Final Prep', status: 'Active', subjectId: '3', createdBy: 'admin'),
-      ];
-    }
-
-    // Default Published Exams for Students if none exists
-    if (_exams.where((e) => e.status == 'Published').isEmpty) {
-      // 1. Mathematics Exam
-      final mathBankId = 'dbank_math_1';
-      _questionBanks.add(QuestionBank(
-        id: mathBankId, title: 'Mathematics Questions', year: '2024', programType: 'Academic', classGrade: 'Grade 10', subject: 'Mathematics',
-        institution: 'Exam Portal', board: 'National', status: 'Active', subjectId: '1', classId: '1', programTypeId: '1', createdBy: 'admin',
-      ));
-
-      _questions.addAll([
-        Question(id: 'mq1', type: 'mcq', text: 'What is 5 + 7?', marks: 1, difficulty: 'Easy', status: 'Active', questionBankId: mathBankId, subjectId: '1', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'mo1', text: '10', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'mo2', text: '12', isCorrect: true, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'mo3', text: '15', isCorrect: false, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'mo4', text: '13', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'mq2', type: 'mcq', text: 'What is the square root of 64?', marks: 1, difficulty: 'Easy', status: 'Active', questionBankId: mathBankId, subjectId: '1', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'mo5', text: '6', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'mo6', text: '7', isCorrect: false, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'mo7', text: '8', isCorrect: true, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'mo8', text: '9', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'mq3', type: 'mcq', text: 'Solve for x: 2x - 4 = 10', marks: 1, difficulty: 'Medium', status: 'Active', questionBankId: mathBankId, subjectId: '1', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'mo9', text: '5', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'mo10', text: '6', isCorrect: false, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'mo11', text: '7', isCorrect: true, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'mo12', text: '8', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'mq4', type: 'subjective', text: 'Explain the Pythagorean theorem.', marks: 5, difficulty: 'Medium', status: 'Active', questionBankId: mathBankId, subjectId: '1', classId: '1', createdBy: 'admin', options: []),
-        Question(id: 'mq5', type: 'mcq', text: 'What is 15% of 200?', marks: 1, difficulty: 'Medium', status: 'Active', questionBankId: mathBankId, subjectId: '1', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'mo13', text: '20', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'mo14', text: '30', isCorrect: true, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'mo15', text: '40', isCorrect: false, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'mo16', text: '50', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'mq6', type: 'subjective', text: 'What are prime numbers? Give examples.', marks: 5, difficulty: 'Easy', status: 'Active', questionBankId: mathBankId, subjectId: '1', classId: '1', createdBy: 'admin', options: []),
-      ]);
-
-      _exams.add(Exam(
-        id: 'exam_math_1', name: 'Introduction to Math', subjectId: '1', classId: '1', programTypeId: '1', questionBankId: mathBankId, durationMinutes: 30, totalMarks: 14.0, status: 'Published', createdBy: 'admin',
-      ));
-
-      // 2. Physics Exam
-      final physBankId = 'dbank_phys_1';
-      _questionBanks.add(QuestionBank(
-        id: physBankId, title: 'Physics Fundamentals', year: '2024', programType: 'Academic', classGrade: 'Grade 7', subject: 'Physics',
-        institution: 'Exam Portal', board: 'National', status: 'Active', subjectId: '2', classId: '1', programTypeId: '1', createdBy: 'admin',
-      ));
-
-      _questions.addAll([
-        Question(id: 'pq1', type: 'mcq', text: 'What is the SI unit of force?', marks: 1, difficulty: 'Easy', status: 'Active', questionBankId: physBankId, subjectId: '2', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'po1', text: 'Joule', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'po2', text: 'Newton', isCorrect: true, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'po3', text: 'Watt', isCorrect: false, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'po4', text: 'Pascal', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'pq2', type: 'mcq', text: 'Speed is equal to:', marks: 1, difficulty: 'Easy', status: 'Active', questionBankId: physBankId, subjectId: '2', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'po5', text: 'Distance / Time', isCorrect: true, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'po6', text: 'Distance * Time', isCorrect: false, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'po7', text: 'Time / Distance', isCorrect: false, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'po8', text: 'None of the above', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'pq3', type: 'subjective', text: 'Define Newton\'s First Law of Motion.', marks: 5, difficulty: 'Medium', status: 'Active', questionBankId: physBankId, subjectId: '2', classId: '1', createdBy: 'admin', options: []),
-        Question(id: 'pq4', type: 'mcq', text: 'Which of these is a scalar quantity?', marks: 1, difficulty: 'Medium', status: 'Active', questionBankId: physBankId, subjectId: '2', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'po9', text: 'Velocity', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'po10', text: 'Force', isCorrect: false, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'po11', text: 'Mass', isCorrect: true, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'po12', text: 'Acceleration', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'pq5', type: 'mcq', text: 'The value of g on Earth is approx:', marks: 1, difficulty: 'Easy', status: 'Active', questionBankId: physBankId, subjectId: '2', classId: '1', createdBy: 'admin', options: [
-          MCQOption(id: 'po13', text: '8.9 m/s²', isCorrect: false, orderCode: '1', status: 'Active'),
-          MCQOption(id: 'po14', text: '9.8 m/s²', isCorrect: true, orderCode: '2', status: 'Active'),
-          MCQOption(id: 'po15', text: '10.5 m/s²', isCorrect: false, orderCode: '3', status: 'Active'),
-          MCQOption(id: 'po16', text: '12.0 m/s²', isCorrect: false, orderCode: '4', status: 'Active'),
-        ]),
-        Question(id: 'pq6', type: 'subjective', text: 'Explain the difference between mass and weight.', marks: 5, difficulty: 'Medium', status: 'Active', questionBankId: physBankId, subjectId: '2', classId: '1', createdBy: 'admin', options: []),
-      ]);
-
-      _exams.add(Exam(
-        id: 'exam_phys_1', name: 'Physics Basics', subjectId: '2', classId: '1', programTypeId: '1', questionBankId: physBankId, durationMinutes: 45, totalMarks: 14.0, status: 'Published', createdBy: 'admin',
-      ));
-    }
-
-    await _saveToDisk();
-  }
-
-  List<T> _loadList<T>(String key, T Function(Map<String, dynamic>) fromJson) {
-    final String? jsonStr = _prefs!.getString(key);
-    if (jsonStr == null) return [];
-    try {
-      final List<dynamic> list = jsonDecode(jsonStr);
-      return list.map((item) => fromJson(item as Map<String, dynamic>)).toList();
-    } catch (e) {
-      return [];
+    // Link questions to banks during initialization
+    for (var bank in _mockBanks) {
+      bank.questions = _mockQuestions[bank.id] ?? [];
     }
   }
 
-  Future<void> _saveToDisk() async {
-    if (_prefs == null) return;
-    await _prefs!.setString('program_types', jsonEncode(_programTypes.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('classes', jsonEncode(_classes.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('subjects', jsonEncode(_subjects.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('exercises', jsonEncode(_exercises.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('question_banks', jsonEncode(_questionBanks.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('questions', jsonEncode(_questions.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('exams', jsonEncode(_exams.map((e) => e.toJson()).toList()));
-    await _prefs!.setString('attempts', jsonEncode(_attempts.map((e) => e.toJson()).toList()));
+  // MOCK DATA
+  final List<ProgramType> _mockProgramTypes = [
+    ProgramType(id: '1', name: 'Primary', code: 'PRI', status: 'Active'),
+    ProgramType(id: '2', name: 'Secondary', code: 'SEC', status: 'Active'),
+    ProgramType(id: '3', name: '+2', code: 'PL2', status: 'Active'),
+    ProgramType(id: '4', name: 'Bachelors', code: 'BCH', status: 'Active'),
+  ];
+
+  final List<ClassModel> _mockClasses = [
+    // Primary: 1 to 7
+    ClassModel(
+      id: '101',
+      name: 'Class 1',
+      longName: 'Class 1',
+      shortName: '1',
+      orderCode: '1',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+    ClassModel(
+      id: '102',
+      name: 'Class 2',
+      longName: 'Class 2',
+      shortName: '2',
+      orderCode: '2',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+    ClassModel(
+      id: '103',
+      name: 'Class 3',
+      longName: 'Class 3',
+      shortName: '3',
+      orderCode: '3',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+    ClassModel(
+      id: '104',
+      name: 'Class 4',
+      longName: 'Class 4',
+      shortName: '4',
+      orderCode: '4',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+    ClassModel(
+      id: '105',
+      name: 'Class 5',
+      longName: 'Class 5',
+      shortName: '5',
+      orderCode: '5',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+    ClassModel(
+      id: '106',
+      name: 'Class 6',
+      longName: 'Class 6',
+      shortName: '6',
+      orderCode: '6',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+    ClassModel(
+      id: '107',
+      name: 'Class 7',
+      longName: 'Class 7',
+      shortName: '7',
+      orderCode: '7',
+      status: 'Active',
+      programTypeId: '1',
+    ),
+
+    // Secondary: 8 to 10
+    ClassModel(
+      id: '201',
+      name: 'Class 8',
+      longName: 'Class 8',
+      shortName: '8',
+      orderCode: '8',
+      status: 'Active',
+      programTypeId: '2',
+    ),
+    ClassModel(
+      id: '202',
+      name: 'Class 9',
+      longName: 'Class 9',
+      shortName: '9',
+      orderCode: '9',
+      status: 'Active',
+      programTypeId: '2',
+    ),
+    ClassModel(
+      id: '203',
+      name: 'Class 10',
+      longName: 'Class 10',
+      shortName: '10',
+      orderCode: '10',
+      status: 'Active',
+      programTypeId: '2',
+    ),
+
+    // +2: 11, 12
+    ClassModel(
+      id: '301',
+      name: 'Class 11',
+      longName: 'Class 11',
+      shortName: '11',
+      orderCode: '11',
+      status: 'Active',
+      programTypeId: '3',
+    ),
+    ClassModel(
+      id: '302',
+      name: 'Class 12',
+      longName: 'Class 12',
+      shortName: '12',
+      orderCode: '12',
+      status: 'Active',
+      programTypeId: '3',
+    ),
+
+    // Bachelors: 1st to 8th semester
+    ClassModel(
+      id: '401',
+      name: '1st Semester',
+      longName: '1st Semester',
+      shortName: 'Sem 1',
+      orderCode: '1',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '402',
+      name: '2nd Semester',
+      longName: '2nd Semester',
+      shortName: 'Sem 2',
+      orderCode: '2',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '403',
+      name: '3rd Semester',
+      longName: '3rd Semester',
+      shortName: 'Sem 3',
+      orderCode: '3',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '404',
+      name: '4th Semester',
+      longName: '4th Semester',
+      shortName: 'Sem 4',
+      orderCode: '4',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '405',
+      name: '5th Semester',
+      longName: '5th Semester',
+      shortName: 'Sem 5',
+      orderCode: '5',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '406',
+      name: '6th Semester',
+      longName: '6th Semester',
+      shortName: 'Sem 6',
+      orderCode: '6',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '407',
+      name: '7th Semester',
+      longName: '7th Semester',
+      shortName: 'Sem 7',
+      orderCode: '7',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+    ClassModel(
+      id: '408',
+      name: '8th Semester',
+      longName: '8th Semester',
+      shortName: 'Sem 8',
+      orderCode: '8',
+      status: 'Active',
+      programTypeId: '4',
+    ),
+  ];
+
+  final List<Subject> _mockSubjects = [
+    // Class 1
+    Subject(
+      id: 's101_1',
+      name: 'Mathematics',
+      code: 'MTH1',
+      orderCode: '1',
+      status: 'Active',
+      classId: '101',
+    ),
+    Subject(
+      id: 's101_2',
+      name: 'English',
+      code: 'ENG1',
+      orderCode: '2',
+      status: 'Active',
+      classId: '101',
+    ),
+    Subject(
+      id: 's101_3',
+      name: 'Science',
+      code: 'SCI1',
+      orderCode: '3',
+      status: 'Active',
+      classId: '101',
+    ),
+
+    // Class 10
+    Subject(
+      id: 's1',
+      name: 'Mathematics',
+      code: 'MTH',
+      orderCode: '1',
+      status: 'Active',
+      classId: '203',
+    ),
+    Subject(
+      id: 's2',
+      name: 'English',
+      code: 'ENG',
+      orderCode: '2',
+      status: 'Active',
+      classId: '203',
+    ),
+
+    // Class 12
+    Subject(
+      id: 's3',
+      name: 'Physics',
+      code: 'PHY',
+      orderCode: '1',
+      status: 'Active',
+      classId: '302',
+    ),
+    Subject(
+      id: 's4',
+      name: 'Chemistry',
+      code: 'CHE',
+      orderCode: '2',
+      status: 'Active',
+      classId: '302',
+    ),
+
+    // Bachelors 1st Semester
+    Subject(
+      id: 's5',
+      name: 'C Programming',
+      code: 'CPR',
+      orderCode: '1',
+      status: 'Active',
+      classId: '401',
+    ),
+    Subject(
+      id: 's6',
+      name: 'English I',
+      code: 'ENG1_B',
+      orderCode: '2',
+      status: 'Active',
+      classId: '401',
+    ),
+  ];
+
+  final List<Exercise> _mockExercises = [];
+
+  final List<QuestionBank> _mockBanks = [
+    QuestionBank(
+      id: 'qb1',
+      title: 'Mathematics (Obj)',
+      year: '2025',
+      programType: 'Secondary',
+      classGrade: 'Class 10',
+      subject: 'Mathematics',
+      institution: 'Online Academy',
+      board: 'State',
+      status: 'Active',
+      subjectId: 's1',
+      classId: '203',
+      programTypeId: '2',
+      createdBy: 'admin',
+    ),
+    QuestionBank(
+      id: 'qb2',
+      title: 'English (Sub)',
+      year: '2025',
+      programType: 'Secondary',
+      classGrade: 'Class 10',
+      subject: 'English',
+      institution: 'Online Academy',
+      board: 'State',
+      status: 'Published',
+      subjectId: 's2',
+      classId: '203',
+      programTypeId: '2',
+      createdBy: 'admin',
+    ),
+    QuestionBank(
+      id: 'qb3',
+      title: 'Physics (Obj)',
+      year: '2025',
+      programType: '+2',
+      classGrade: 'Class 12',
+      subject: 'Physics',
+      institution: 'Online Academy',
+      board: 'National',
+      status: 'Active',
+      subjectId: 's3',
+      classId: '302',
+      programTypeId: '3',
+      createdBy: 'admin',
+    ),
+    QuestionBank(
+      id: 'qb4',
+      title: 'C Programming Basics',
+      year: '2025',
+      programType: 'Bachelors',
+      classGrade: '1st Semester',
+      subject: 'C Programming',
+      institution: 'Online Academy',
+      board: 'University',
+      status: 'Active',
+      subjectId: 's5',
+      classId: '401',
+      programTypeId: '4',
+      createdBy: 'admin',
+    ),
+  ];
+
+  final Map<String, List<Question>> _mockQuestions = {
+    'qb1': [
+      Question(
+        id: 'q1',
+        type: 'MCQ',
+        text: 'What is the sum of angles in a triangle?',
+        options: [
+          MCQOption(id: 'o1', text: '90 degrees', isCorrect: false, orderCode: '0', status: 'active'),
+          MCQOption(id: 'o2', text: '180 degrees', isCorrect: true, orderCode: '1', status: 'active'),
+          MCQOption(id: 'o3', text: '360 degrees', isCorrect: false, orderCode: '2', status: 'active'),
+        ],
+        marks: 2.0,
+        difficulty: 'Easy',
+        status: 'active',
+        questionBankId: 'qb1',
+      ),
+      Question(
+        id: 'q2',
+        type: 'TF',
+        text: 'A square is a rectangle with four equal sides.',
+        options: [
+          MCQOption(id: 'tf1', text: 'True', isCorrect: true, orderCode: '0', status: 'active'),
+          MCQOption(id: 'tf2', text: 'False', isCorrect: false, orderCode: '1', status: 'active'),
+        ],
+        marks: 1.0,
+        difficulty: 'Easy',
+        status: 'active',
+        questionBankId: 'qb1',
+      ),
+      Question(
+        id: 'q3',
+        type: 'MCQ',
+        text: 'Which number is prime?',
+        options: [
+          MCQOption(id: 'o4', text: '4', isCorrect: false, orderCode: '0', status: 'active'),
+          MCQOption(id: 'o5', text: '7', isCorrect: true, orderCode: '1', status: 'active'),
+          MCQOption(id: 'o6', text: '9', isCorrect: false, orderCode: '2', status: 'active'),
+        ],
+        marks: 2.0,
+        difficulty: 'Medium',
+        status: 'active',
+        questionBankId: 'qb1',
+      ),
+    ],
+    'qb2': [
+      Question(
+        id: 'q4',
+        type: 'FIB',
+        text: 'The primary language spoken in the UK is ______.',
+        options: [],
+        correctAnswer: 'English',
+        marks: 2.0,
+        difficulty: 'Easy',
+        status: 'active',
+        questionBankId: 'qb2',
+      ),
+      Question(
+        id: 'q5',
+        type: 'Subjective',
+        text: 'Briefly describe the importance of grammar in writing.',
+        options: [],
+        marks: 10.0,
+        difficulty: 'Medium',
+        status: 'active',
+        questionBankId: 'qb2',
+      ),
+    ],
+    'qb3': [],
+    'qb4': [],
+  };
+
+  final List<Exam> _mockExams = [
+    Exam(
+      id: "exam1",
+      name: "Class 10 Math Final",
+      subjectId: "s1",
+      classId: "203",
+      programTypeId: "2",
+      questionBankId: "qb1",
+      durationMinutes: 45,
+      totalMarks: 5,
+      status: "Published",
+      createdBy: "Teacher Kabita",
+    ),
+    Exam(
+      id: "exam2",
+      name: "English Proficiency Exam",
+      subjectId: "s2",
+      classId: "203",
+      programTypeId: "2",
+      questionBankId: "qb2",
+      durationMinutes: 60,
+      totalMarks: 12,
+      status: "Published",
+      createdBy: "Teacher Sarah",
+    ),
+  ];
+
+  // Fetch Methods
+  Future<List<ProgramType>> getProgramTypes() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _mockProgramTypes;
   }
 
-  // --- API Methods ---
-
-  Future<List<ProgramType>> getProgramTypes() async { await _ensureInitialized(); return _programTypes; }
-  Future<List<ClassModel>> getClasses() async { await _ensureInitialized(); return _classes; }
-  Future<List<Subject>> getSubjects() async { await _ensureInitialized(); return _subjects; }
-  Future<List<QuestionBank>> getQuestionBanks() async { await _ensureInitialized(); return _questionBanks; }
-  
-  // Exercises CRUD
-  Future<List<Exercise>> getExercises() async { await _ensureInitialized(); return _exercises; }
-
-  Future<void> addExercise(Exercise item) async { await _ensureInitialized(); _exercises.add(item); await _saveToDisk(); }
-  Future<void> updateExercise(Exercise item) async {
-    await _ensureInitialized();
-    int idx = _exercises.indexWhere((it) => it.id == item.id);
-    if (idx != -1) { _exercises[idx] = item; await _saveToDisk(); }
-  }
-  Future<void> deleteExercise(String id) async { await _ensureInitialized(); _exercises.removeWhere((it) => it.id == id); await _saveToDisk(); }
-
-  // ProgramType CRUD
-  Future<void> addProgramType(ProgramType item) async { await _ensureInitialized(); _programTypes.add(item); await _saveToDisk(); }
-  Future<void> updateProgramType(ProgramType item) async {
-    await _ensureInitialized();
-    int idx = _programTypes.indexWhere((it) => it.id == item.id);
-    if (idx != -1) { _programTypes[idx] = item; await _saveToDisk(); }
-  }
-  Future<void> deleteProgramType(String id) async { await _ensureInitialized(); _programTypes.removeWhere((it) => it.id == id); await _saveToDisk(); }
-
-  // ClassModel CRUD
-  Future<void> addClass(ClassModel item) async { await _ensureInitialized(); _classes.add(item); await _saveToDisk(); }
-  Future<void> updateClass(ClassModel item) async {
-    await _ensureInitialized();
-    int idx = _classes.indexWhere((it) => it.id == item.id);
-    if (idx != -1) { _classes[idx] = item; await _saveToDisk(); }
-  }
-  Future<void> deleteClass(String id) async { await _ensureInitialized(); _classes.removeWhere((it) => it.id == id); await _saveToDisk(); }
-
-  // Subject CRUD
-  Future<void> addSubject(Subject item) async { await _ensureInitialized(); _subjects.add(item); await _saveToDisk(); }
-  Future<void> updateSubject(Subject item) async {
-    await _ensureInitialized();
-    int idx = _subjects.indexWhere((it) => it.id == item.id);
-    if (idx != -1) { _subjects[idx] = item; await _saveToDisk(); }
-  }
-  Future<void> deleteSubject(String id) async { await _ensureInitialized(); _subjects.removeWhere((it) => it.id == id); await _saveToDisk(); }
-
-  Future<void> addQuestionBank(QuestionBank item) async { await _ensureInitialized(); _questionBanks.add(item); await _saveToDisk(); }
-  Future<void> updateQuestionBank(QuestionBank item) async {
-    await _ensureInitialized();
-    int idx = _questionBanks.indexWhere((it) => it.id == item.id);
-    if (idx != -1) { _questionBanks[idx] = item; await _saveToDisk(); }
-  }
-  Future<void> deleteQuestionBank(String id) async {
-    await _ensureInitialized();
-    _questionBanks.removeWhere((it) => it.id == id);
-    _questions.removeWhere((q) => q.questionBankId == id);
-    await _saveToDisk();
+  Future<List<ClassModel>> getClasses() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _mockClasses;
   }
 
-  /// Toggle the status of a question bank between 'Active' and 'Inactive'.
-  Future<void> toggleQuestionBankStatus(String id) async {
-    await _ensureInitialized();
-    final idx = _questionBanks.indexWhere((b) => b.id == id);
-    if (idx == -1) throw Exception('Question bank not found');
-    final bank = _questionBanks[idx];
-    final newStatus = (bank.status == 'Active' || bank.status == 'Published') ? 'Inactive' : 'Active';
-    final updated = QuestionBank(
-      id: bank.id,
-      title: bank.title,
-      year: bank.year,
-      programType: bank.programType,
-      classGrade: bank.classGrade,
-      subject: bank.subject,
-      institution: bank.institution,
-      board: bank.board,
-      description: bank.description,
-      status: newStatus,
-      subjectId: bank.subjectId,
-      classId: bank.classId,
-      programTypeId: bank.programTypeId,
-      createdBy: bank.createdBy,
-      questions: bank.questions,
-    );
-    _questionBanks[idx] = updated;
-    await _saveToDisk();
+  Future<List<Subject>> getSubjects() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _mockSubjects;
+  }
+
+  Future<List<QuestionBank>> getQuestionBanks() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _mockBanks;
   }
 
   Future<List<Question>> getQuestionsByBank(String bankId) async {
-    await _ensureInitialized();
-    return _questions.where((q) => q.questionBankId == bankId).toList();
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _mockQuestions[bankId] ?? [];
   }
 
-  Future<void> addQuestion(Question q) async { await _ensureInitialized(); _questions.add(q); await _saveToDisk(); }
-  Future<void> updateQuestion(Question q) async {
-    await _ensureInitialized();
-    int idx = _questions.indexWhere((it) => it.id == q.id);
-    if (idx != -1) { _questions[idx] = q; await _saveToDisk(); }
+  // CRUD Methods for QuestionBank
+  Future<void> addQuestionBank(QuestionBank item) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockBanks.add(item);
   }
-  Future<void> deleteQuestion(String id) async { await _ensureInitialized(); _questions.removeWhere((it) => it.id == id); await _saveToDisk(); }
 
+  Future<void> updateQuestionBank(QuestionBank item) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final index = _mockBanks.indexWhere((b) => b.id == item.id);
+    if (index != -1) _mockBanks[index] = item;
+  }
+
+  Future<void> deleteQuestionBank(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockBanks.removeWhere((b) => b.id == id);
+  }
+
+  // CRUD for Question
+  Future<void> addQuestion(Question question) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final bankId = question.questionBankId;
+    if (bankId == null) return;
+
+    if (!_mockQuestions.containsKey(bankId)) {
+      _mockQuestions[bankId] = [];
+    }
+    _mockQuestions[bankId]!.add(question);
+
+    final bankIndex = _mockBanks.indexWhere((b) => b.id == bankId);
+    if (bankIndex != -1) {
+      _mockBanks[bankIndex].questions.add(question);
+    }
+  }
+
+  Future<void> updateQuestion(Question question) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final bankId = question.questionBankId;
+    if (bankId == null) return;
+
+    if (_mockQuestions.containsKey(bankId)) {
+      final questions = _mockQuestions[bankId]!;
+      final index = questions.indexWhere((q) => q.id == question.id);
+      if (index != -1) {
+        questions[index] = question;
+        final bankIndex = _mockBanks.indexWhere((b) => b.id == bankId);
+        if (bankIndex != -1) {
+          final qIndex = _mockBanks[bankIndex].questions.indexWhere((q) => q.id == question.id);
+          if (qIndex != -1) {
+            _mockBanks[bankIndex].questions[qIndex] = question;
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> deleteQuestion(String questionId, String bankId) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (_mockQuestions.containsKey(bankId)) {
+      _mockQuestions[bankId]!.removeWhere((q) => q.id == questionId);
+      final bankIndex = _mockBanks.indexWhere((b) => b.id == bankId);
+      if (bankIndex != -1) {
+        _mockBanks[bankIndex].questions.removeWhere((q) => q.id == questionId);
+      }
+    }
+  }
+
+  // CRUD for Exercises
+  Future<List<Exercise>> getExercises() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _mockExercises;
+  }
+
+  Future<void> addExercise(Exercise ex) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockExercises.add(ex);
+  }
+
+  Future<void> updateExercise(Exercise ex) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final index = _mockExercises.indexWhere((e) => e.id == ex.id);
+    if (index != -1) _mockExercises[index] = ex;
+  }
+
+  Future<void> deleteExercise(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockExercises.removeWhere((e) => e.id == id);
+  }
+
+  // CRUD for ProgramType
+  Future<void> addProgramType(ProgramType pt) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockProgramTypes.add(pt);
+  }
+
+  Future<void> updateProgramType(ProgramType pt) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final idx = _mockProgramTypes.indexWhere((p) => p.id == pt.id);
+    if (idx != -1) _mockProgramTypes[idx] = pt;
+  }
+
+  Future<void> deleteProgramType(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockProgramTypes.removeWhere((p) => p.id == id);
+  }
+
+  // CRUD for ClassModel
+  Future<void> addClass(ClassModel c) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockClasses.add(c);
+  }
+
+  Future<void> updateClass(ClassModel c) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final idx = _mockClasses.indexWhere((e) => e.id == c.id);
+    if (idx != -1) _mockClasses[idx] = c;
+  }
+
+  Future<void> deleteClass(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockClasses.removeWhere((c) => c.id == id);
+  }
+
+  // CRUD for Subject
+  Future<void> addSubject(Subject s) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockSubjects.add(s);
+  }
+
+  Future<void> updateSubject(Subject s) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final idx = _mockSubjects.indexWhere((e) => e.id == s.id);
+    if (idx != -1) _mockSubjects[idx] = s;
+  }
+
+  Future<void> deleteSubject(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockSubjects.removeWhere((s) => s.id == id);
+  }
+
+  Future<void> toggleQuestionBankStatus(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final index = _mockBanks.indexWhere((b) => b.id == id);
+    if (index != -1) {
+      final currentStatus = _mockBanks[index].status;
+      final newStatus =
+      (currentStatus == 'Active' || currentStatus == 'Published')
+          ? 'Inactive'
+          : 'Active';
+
+      _mockBanks[index] = QuestionBank(
+        id: _mockBanks[index].id,
+        title: _mockBanks[index].title,
+        year: _mockBanks[index].year,
+        programType: _mockBanks[index].programType,
+        classGrade: _mockBanks[index].classGrade,
+        subject: _mockBanks[index].subject,
+        institution: _mockBanks[index].institution,
+        board: _mockBanks[index].board,
+        description: _mockBanks[index].description,
+        status: newStatus,
+        subjectId: _mockBanks[index].subjectId,
+        classId: _mockBanks[index].classId,
+        programTypeId: _mockBanks[index].programTypeId,
+        createdBy: _mockBanks[index].createdBy,
+        questions: _mockBanks[index].questions,
+      );
+    }
+  }
+
+  // Exams
   Future<List<Exam>> getExams({String? status}) async {
-    await _ensureInitialized();
-    if (status != null) { return _exams.where((e) => e.status == status).toList(); }
-    return _exams;
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (status != null) {
+      return _mockExams.where((e) => e.status == status).toList();
+    }
+    return _mockExams;
   }
 
   Future<void> saveExam(Exam exam) async {
-    await _ensureInitialized();
-    int idx = _exams.indexWhere((e) => e.id == exam.id);
-    if (idx != -1) { _exams[idx] = exam; } else { _exams.add(exam); }
-    await _saveToDisk();
-  }
-
-  Future<void> deleteExam(String id) async { await _ensureInitialized(); _exams.removeWhere((e) => e.id == id); await _saveToDisk(); }
-
-  Future<void> submitAttempt(StudentAttempt attempt) async { await _ensureInitialized(); _attempts.add(attempt); await _saveToDisk(); }
-  Future<List<StudentAttempt>> getAttemptsByStudent(String email) async {
-    await _ensureInitialized();
-    return _attempts.where((a) => a.studentEmail == email).toList();
+    await Future.delayed(const Duration(milliseconds: 200));
+    _mockExams.add(exam);
   }
 }
